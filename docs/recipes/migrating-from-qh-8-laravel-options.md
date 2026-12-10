@@ -151,7 +151,46 @@ Worth testing for explicitly, because code may depend on the broken behaviour:
 - **A write to a locked option returned silently.** No exception, no signal. Here it throws, is
   audited, and can be allowed per actor with the `override_lock` ability.
 
-## 8. Verify, then stop
+## 8. If a migration reads or writes options
+
+`qh-8/laravel-options` tolerates its own table being absent, so an application migrating away from
+it often has historical migrations that call the facade — and those run before this package's
+tables exist. Reading there is the one case the steps above do not cover.
+
+Out of the box the read fails rather than guessing. Measured against the shipped defaults, with
+the database layer configured and no tables migrated, `settings()->get('site.name', 'fallback')`
+raises `DriverUnavailable`; so do `has()` and `all()`. That is deliberate — a store that is down
+must not read as a store that is empty, or an outage silently serves defaults.
+
+Turn on bootstrap mode for the install window instead of catching the exception:
+
+```php
+// config/laranail/settings.php
+'bootstrap' => true,                       // evidence that an install is in progress
+'stores' => [
+    'settings' => ['bootstrap' => true],   // this store skips its database layer while that holds
+],
+```
+
+With both set and the tables still absent, a read returns its default, `has()` is false and
+`all()` is empty, and the database layer dispatches `LayerSkipped` once so the skip is visible.
+A write is not swallowed: it lands in the runtime file, and `settings()->promote()` carries those
+values into the database after `migrate`, archiving the file it read them from.
+
+Two things to keep straight:
+
+- **Bootstrap mode is not an outage switch.** It skips the database layer only while there is
+  evidence of an install — the flag above, or installer-headless reporting `isInstalling()`.
+  After the install, a database that is down still raises `DriverUnavailable`, with no fallback to
+  files. That distinction is the whole point of the mode, and it is why catching
+  `DriverUnavailable` yourself is the wrong fix: the catch cannot tell the two apart.
+- **Turn it off when the install finishes**, and run `promote()`. Leaving it on means a missing
+  table reads as an empty store for ever.
+
+The flow is pinned by `tests/Feature/Database/BootstrapAndPromotionTest.php` — the skip, the
+`LayerSkipped` event, the runtime-file write, and promotion carrying the values over.
+
+## 9. Verify, then stop
 
 - Round-trip every key: snapshot `options`, migrate, and assert each key reads back with the same
   value **and type**. Assert the row counts match step 2's buckets.

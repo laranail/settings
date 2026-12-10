@@ -9,12 +9,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A guard separating a database that is unmigrated from one that is unreachable.** Both leave the
+  store unready, and only one of them may serve defaults: an install in progress may, an outage may
+  not. The existing coverage made that point with a connection pointed at a database file that does
+  not exist, which is outage-shaped; the new case is a reachable connection whose tables were simply
+  never migrated, which is what a fresh install looks like while `migrate` runs. Proven to fail in
+  both directions — a gate that ignores the install evidence, and one that never skips.
+
 - **`transaction()` and `isTransactional()` on the `Settings` contract.** `transaction()` runs
   several writes as one unit on the handle's own store connection, so a refusal part way through
   rolls the whole batch back; each inner write's transaction becomes a savepoint of it.
   `isTransactional()` reports whether that is honoured, which is false for a json, php or config
   store and for a database store whose tables do not exist yet. `setMany()` is unchanged and still
   not atomic.
+
+### Documentation
+
+- **`docs/recipes/migrating-from-qh-8-laravel-options.md` covers reading options during `migrate`.**
+  The package it replaces tolerates its own table being absent, so an application arriving from it
+  often has historical migrations that call the facade before these tables exist. Measured against
+  the shipped defaults, a read there raises `DriverUnavailable` — correctly, since a store that is
+  down must not read as a store that is empty. The recipe now points at bootstrap mode and
+  `promote()` for the install window, and says why catching `DriverUnavailable` at the call site is
+  the wrong fix: the catch cannot tell an install from an outage.
 
 ### Changed
 
