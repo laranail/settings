@@ -47,6 +47,16 @@ use Simtabi\Laranail\DbTools\Schema\Contracts\SchemaReadinessInterface;
  */
 final readonly class DatabaseDriver implements DatabaseBacked
 {
+    /**
+     * The columns a read selects.
+     *
+     * `autoload` is deliberately absent, and that is the whole of its behaviour: it is a reserved
+     * column, written true below and never read. Partitioning by it would contradict the cache's
+     * completeness invariant -- a bag holds every row of its scope, so a partial bag would turn a
+     * non-autoload value into a miss. See `docs/tools/database.md`, *The reserved `autoload`
+     * column*. Adding it here is a change of that decision, and `AutoloadColumnTest` fails until
+     * the decision is rewritten.
+     */
     private const array COLUMNS = ['scope', 'key', 'locale', 'value', 'type', 'is_encrypted', 'is_locked', 'is_public', 'group', 'version', 'updated_at'];
 
     /**

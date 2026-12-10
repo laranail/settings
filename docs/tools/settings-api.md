@@ -34,7 +34,7 @@ $settings->store('user_settings')->for($user)->locale('fr')->as($admin)->because
 |---|---|
 | Scoping (return a handle) | [`store()`](#store), [`for()`](#for), [`locale()`](#locale), [`as()`](#as), [`asSystem()`](#assystem), [`asCurrentActor()`](#ascurrentactor), [`because()`](#because) |
 | Reading | [`get()`](#get), [`lookup()`](#lookup), [`has()`](#has), [`missing()`](#missing), [`many()`](#many), [`all()`](#all), [`string()`, `integer()`, `float()`, `boolean()`, `array()`](#typed-getters), [`explain()`](#explain), [`definitions()`](#definitions) |
-| Writing | [`set()`](#set), [`setMany()`](#setmany), [`remember()`](#remember), [`forget()`](#forget), [`forgetMany()`](#forgetmany), [`lock()`, `unlock()`](#lock-and-unlock), [`flush()`](#flush) |
+| Writing | [`set()`](#set), [`setMany()`](#setmany), [`transaction()`](#transaction), [`isTransactional()`](#istransactional), [`remember()`](#remember), [`forget()`](#forget), [`forgetMany()`](#forgetmany), [`lock()`, `unlock()`](#lock-and-unlock), [`flush()`](#flush) |
 | Runtime overrides (in memory, this request or job) | [`override()`](#override), [`forgetOverride()`](#forgetoverride), [`hasOverride()`](#hasoverride), [`clearOverrides()`](#clearoverrides), [`withOverrides()`](#withoverrides) |
 | Cache and loading | [`preload()`](#preload), [`warmCache()`](#warmcache), [`clearCache()`](#clearcache) |
 | History | [`history()`](#history), [`historyDiff()`](#historydiff), [`rollback()`](#rollback) |
@@ -264,7 +264,38 @@ $settings->for($user)->setMany([
 ]);
 ```
 
-One `set()` per key, in the order given. **Not atomic**: each write is its own transaction, and the first refusal stops the rest while earlier writes stay. Wrap the call in `DB::transaction()` when every value lives in one database store and all-or-nothing matters. Throws and fires as `set()`, per key.
+One `set()` per key, in the order given. **Not atomic**: each write is its own transaction, and the first refusal stops the rest while earlier writes stay. Throws and fires as `set()`, per key.
+
+For all-or-nothing, wrap it in [`transaction()`](#transaction). Earlier revisions of this page said to use `DB::transaction()` instead; **do not**, unless you have checked that the store's database layer is on the default connection. `DB::transaction()` opens a transaction on the *default* connection, while the store writes through `layers.<name>.connection` — so for a store on any other connection it rolls nothing back and reports no error.
+
+### `transaction()`
+
+```php
+public function transaction(Closure $work): mixed
+
+$settings = Settings::for($team);
+
+$settings->transaction(fn () => $settings->setMany([
+    'ui.theme'   => 'dark',
+    'ui.density' => 'compact',
+]));
+```
+
+Runs `$work` inside one transaction on **this handle's own store connection**, so the writes, their history rows and their audit rows commit together and any `SettingsException` rolls the whole batch back. Each inner write's own transaction becomes a savepoint of this one, and the return value is `$work`'s.
+
+A refusal propagates unchanged, after the rollback — so catch the same exceptions you would from `set()`.
+
+> **Atomic only where [`isTransactional()`](#istransactional) is true.** A store whose database layer is absent or not yet migrated has nothing to open a transaction on, so `$work` runs unwrapped and a refusal leaves earlier writes in place, exactly as `setMany()` does alone. The degradation is deliberate and it is silent; ask before relying on it.
+
+### `isTransactional()`
+
+```php
+public function isTransactional(): bool
+```
+
+Whether [`transaction()`](#transaction) is atomic on this handle's store — that is, whether the store has a database layer that is **active**. False for a json, php or config store, and false for a database store whose tables do not exist yet (during an install, see [moving from files to the database](../recipes/moving-from-files-to-the-database.md)).
+
+Check it when a batch must be all-or-nothing; a store configured without a database layer will not tell you otherwise.
 
 ### `remember()`
 

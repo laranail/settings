@@ -7,6 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`transaction()` and `isTransactional()` on the `Settings` contract.** `transaction()` runs
+  several writes as one unit on the handle's own store connection, so a refusal part way through
+  rolls the whole batch back; each inner write's transaction becomes a savepoint of it.
+  `isTransactional()` reports whether that is honoured, which is false for a json, php or config
+  store and for a database store whose tables do not exist yet. `setMany()` is unchanged and still
+  not atomic.
+
+### Changed
+
+- **The `autoload` column is documented as reserved.** It ships on both tables, carries a
+  composite index and is written true on every record, and nothing reads it: partitioning a cached
+  bag by it would turn a non-autoload value into a miss. The column, its index and its casts stay
+  as they are, so enabling the partition later is a code change rather than a migration;
+  `docs/tools/database.md` now records the decision and a test pins it.
+
+### Fixed
+
+- **`docs/tools/settings-api.md` no longer advises `DB::transaction()` for an atomic batch.** It
+  opens a transaction on the *default* connection, while a store writes through
+  `layers.<name>.connection` — so for a store on any other connection it rolled nothing back and
+  reported no error. Use `transaction()`.
+
+### Documentation
+
+- A recipe for migrating from `qh-8/laravel-options`, covering the key-grammar gate, re-scoping its
+  `{owner}:{prefix}:{key}` keys onto real owners, the `locked` and `autoload` mappings, and the
+  three defects of that package this one does not inherit. It explains why no `--from=qh8` importer
+  is offered: `ImportedKeys::document()` writes every value at `Scope::global()`, and
+  `ImportedKeys::key()` refuses a colon key outright, so an import cannot express the re-scoping.
+
 ## [0.1.0] - 2026-11-18
 
 The first public release. `Added` describes the package; `Changed`, `Removed`, `Fixed` and

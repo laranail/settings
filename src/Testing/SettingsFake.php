@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Simtabi\Laranail\Settings\Testing;
 
+use Closure;
 use Illuminate\Http\Request;
 use PHPUnit\Framework\Assert;
 use Simtabi\Laranail\Settings\Data\Actor;
@@ -228,6 +229,17 @@ final readonly class SettingsFake implements Settings
         $this->set($key, $computed);
 
         return $this->inner->get($key, $computed);
+    }
+
+    /** Delegated, so a batch under test gets whatever atomicity the real store has. */
+    public function transaction(Closure $work): mixed
+    {
+        return $this->inner->transaction($work);
+    }
+
+    public function isTransactional(): bool
+    {
+        return $this->inner->isTransactional();
     }
 
     public function lock(string $key): void

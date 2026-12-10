@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Simtabi\Laranail\Settings\Configurator;
 
+use Closure;
 use Override;
 use Illuminate\Http\Request;
 use Simtabi\Laranail\Settings\Data\Actor;
@@ -245,6 +246,18 @@ abstract class SettingsDecorator implements Settings
     public function forgetMany(iterable $keys): void
     {
         $this->inner->forgetMany($keys);
+    }
+
+    #[Override]
+    public function transaction(Closure $work): mixed
+    {
+        return $this->inner->transaction($work);
+    }
+
+    #[Override]
+    public function isTransactional(): bool
+    {
+        return $this->inner->isTransactional();
     }
 
     #[Override]

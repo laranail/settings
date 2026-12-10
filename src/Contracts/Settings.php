@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Simtabi\Laranail\Settings\Contracts;
 
+use Closure;
 use Illuminate\Http\Request;
 use Simtabi\Laranail\Settings\Data\Actor;
 use Simtabi\Laranail\Settings\Data\Lookup;
@@ -228,6 +229,39 @@ interface Settings
      * @param iterable<string> $keys
      */
     public function forgetMany(iterable $keys): void;
+
+    /**
+     * Run several writes as one unit, so a refusal part way through leaves nothing behind.
+     *
+     * The writes, their audit rows and their history rows commit together, and any
+     * {@see SettingsException} rolls the whole batch back:
+     *
+     * ```php
+     * $settings = Settings::for($team);
+     * $settings->transaction(fn () => $settings->setMany($values));
+     * ```
+     *
+     * Atomic only where this handle's store has an ACTIVE database layer, which
+     * {@see isTransactional()} reports. A store with no such layer -- json, php, config -- has
+     * nothing to roll back, so the callback runs unwrapped and a refusal leaves earlier writes
+     * in place, exactly as {@see setMany()} does on its own. Ask before relying on it; the
+     * degradation is deliberate, and it is silent.
+     *
+     * Nests: an inner write's own transaction becomes a savepoint of this one.
+     *
+     * @template T
+     *
+     * @param Closure(): T $work
+     *
+     * @return T
+     */
+    public function transaction(Closure $work): mixed;
+
+    /**
+     * Whether {@see transaction()} is atomic on this handle's store -- that is, whether the
+     * store has a database layer that is active.
+     */
+    public function isTransactional(): bool;
 
     /**
      * The stored value, or `$value()` written with {@see set()} and read back when nothing is
