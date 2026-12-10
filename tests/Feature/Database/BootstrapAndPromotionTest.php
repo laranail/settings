@@ -55,6 +55,43 @@ it('raises DriverUnavailable after install when the database is down: no fallbac
         ->and(Storage::disk('local')->exists('laranail/settings/settings.json'))->toBeFalse();
 });
 
+/**
+ * A reachable database whose tables were simply never migrated.
+ *
+ * Distinct from {@see bootstrapWithoutDatabase()}, which points the connection at a database file
+ * that does not exist. That is outage-shaped; this is what a fresh install actually looks like
+ * while `migrate` is running, and it is the case an application arriving from a package that
+ * tolerated its own missing table will hit first.
+ */
+function reachableButUnmigrated(bool $evidence): void
+{
+    config()->set('laranail.settings.stores.settings.layers', ['database', 'runtime', 'shipped']);
+    config()->set('laranail.settings.stores.settings.bootstrap', true);
+    config()->set('laranail.settings.bootstrap', $evidence);
+    app()->forgetInstance(DriverFactory::class);
+    app()->forgetScopedInstances();
+}
+
+it('tells a database that is merely unmigrated apart from one that is unreachable', function (): void {
+    reachableButUnmigrated(evidence: false);
+
+    // Control: the connection itself works, so nothing below is an outage being mislabelled.
+    expect(DB::select('select 1 as one'))->not->toBe([]);
+
+    // No evidence of an install, so an absent table is not a licence to serve defaults. An
+    // application that caught this itself could not tell this case from a real outage, which is
+    // why the mode exists rather than a try/catch at the call site.
+    expect(fn (): mixed => settings()->get('site.name', 'fallback'))->toThrow(DriverUnavailable::class)
+        ->and(fn (): bool => settings()->has('site.name'))->toThrow(DriverUnavailable::class);
+
+    // With evidence, the same absent table is the install window and the read answers from below.
+    reachableButUnmigrated(evidence: true);
+
+    expect(settings()->get('site.name', 'fallback'))->toBe('fallback')
+        ->and(settings()->has('site.name'))->toBeFalse()
+        ->and(settings()->all())->toBe([]);
+});
+
 it('skips the database layer only while there is evidence of an install, and says so', function (): void {
     Event::fake([LayerSkipped::class]);
     bootstrapWithoutDatabase(evidence: true);
