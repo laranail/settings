@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Simtabi\Laranail\Settings;
 
+use Closure;
 use Illuminate\Http\Request;
 use Simtabi\Laranail\Settings\Data\Key;
 use Illuminate\Support\Traits\Macroable;
@@ -46,6 +47,7 @@ use Simtabi\Laranail\Settings\Actions\UnlockSetting;
 use Simtabi\Laranail\Settings\Data\PromotionRequest;
 use Simtabi\Laranail\Settings\Enums\ChangeOperation;
 use Simtabi\Laranail\Settings\Exceptions\InvalidKey;
+use Simtabi\Laranail\Settings\Drivers\DatabaseDriver;
 use Simtabi\Laranail\Settings\Resolution\Explanation;
 use Simtabi\Laranail\Settings\Actions\RollbackSetting;
 use Simtabi\Laranail\Settings\Data\PromotionSelection;
@@ -397,6 +399,16 @@ final class SettingsManager implements Settings
         foreach ($keys as $key) {
             $this->forget($key);
         }
+    }
+
+    public function transaction(Closure $work): mixed
+    {
+        return $this->targetStore()->transaction($work);
+    }
+
+    public function isTransactional(): bool
+    {
+        return $this->targetStore()->database() instanceof DatabaseDriver;
     }
 
     public function remember(string $key, callable $value): mixed

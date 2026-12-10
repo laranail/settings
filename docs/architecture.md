@@ -384,7 +384,9 @@ layer bypasses the cache, so nothing uncommitted is ever cached; so does a layer
 mode, so the empty answers before installation are never cached.
 
 A bag holds every row of its scope, not only the autoload rows, because a cached bag is treated
-as complete: a partial bag would turn a non-autoload value into a miss. It is stored as plain
+as complete: a partial bag would turn a non-autoload value into a miss. That is why the `autoload`
+column ships written but unread -- see
+[the reserved `autoload` column](tools/database.md#the-reserved-autoload-column). It is stored as plain
 arrays, never objects, so the cache never unserializes a package class (applications may restrict
 Laravel's `cache.serializable_classes`), and an entry written by another release, or a corrupted one, reads
 as a miss, never as an empty scope.

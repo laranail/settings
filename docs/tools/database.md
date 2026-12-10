@@ -111,6 +111,37 @@ its events and its audit row share one transaction on the store's connection.
 With soft deletes a write to a trashed key restores the row through the same version check; see
 [Soft deletes](#soft-deletes).
 
+Several writes commit together through
+[`transaction()`](settings-api.md#transaction), which opens one transaction on the store's own
+connection. `setMany()` on its own is not atomic, and `DB::transaction()` is only equivalent when
+the store's layer is on the default connection.
+
+## The reserved `autoload` column
+
+Both tables carry a `boolean autoload` defaulting to true, the values table carries a composite
+`(autoload, scope)` index, and every record is written with it true. **Nothing reads it.** It is a
+reserved column, and that is a decision rather than an oversight.
+
+Reading it would mean loading only the autoload rows of a scope, and a cached bag cannot be
+partitioned that way: a bag is treated as complete, so a partial one would turn a non-autoload
+value into a miss rather than a read (see
+[architecture](../architecture.md#why-cache-raw-bags)). The flag would therefore have to suppress caching for
+the store to stay correct, which costs more than it saves.
+
+So:
+
+- it is **not** the `autoload` flag of a key/value package you may be migrating from. A value
+  passed as `autoload` by such an adapter is accepted and ignored; see
+  [migrating from qh-8/laravel-options](../recipes/migrating-from-qh-8-laravel-options.md).
+- the column and its index **stay**, so enabling the partition later is a code change and not a
+  migration.
+- `DatabaseDriver::COLUMNS`, the read's SELECT list, omits it on purpose, and
+  `tests/Feature/Database/AutoloadColumnTest.php` fails if it is added — at which point this
+  section is what needs rewriting, not the test.
+
+Measured 2026-12-09 on `b4eaead`: two write sites in `DatabaseDriver`, two model casts, one column
+per table and one index; zero reads.
+
 ## Failures
 
 | Situation | Exception |

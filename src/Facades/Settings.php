@@ -106,6 +106,8 @@ use Simtabi\Laranail\Settings\Services\Configuration\RuntimeConfiguration;
  * @method static list<Definition> definitions()
  * @method static void setMany(array<string, mixed> $values)
  * @method static void forgetMany(iterable<string> $keys)
+ * @method static mixed transaction(Closure $work)
+ * @method static bool isTransactional()
  * @method static mixed remember(string $key, callable $value)
  * @method static void clearCache()
  * @method static int warmCache()

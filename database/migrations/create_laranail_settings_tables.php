@@ -96,6 +96,7 @@ return new class extends Migration
                     $table->boolean('is_encrypted')->default(false);
                     $table->boolean('is_public')->default(false);
                     $table->boolean('is_locked')->default(false);
+                    // Reserved: written true, read by nothing. See docs/tools/database.md.
                     $table->boolean('autoload')->default(true);
                     $table->boolean('inherits')->nullable();
                     $table->json('overridable_by')->nullable();
@@ -320,6 +321,7 @@ return new class extends Migration
         $table->boolean('is_encrypted')->default(false);
         $table->boolean('is_locked')->default(false);
         $table->boolean('is_public')->default(false);
+        // Reserved: written true, read by nothing. See docs/tools/database.md.
         $table->boolean('autoload')->default(true);
         $table->unsignedInteger('sort_order')->default(0);
         $table->json('meta')->nullable();
@@ -338,6 +340,7 @@ return new class extends Migration
         }
 
         $table->index('category_id', $index.'_category_index');
+        // Kept with the reserved column, so enabling the partition stays a code change only.
         $table->index(['autoload', 'scope'], $index.'_autoload_index');
         $table->foreign(['category_id', 'category_store'], $index.'_category_foreign')
             ->references(['id', 'store'])->on($names->categories())->nullOnDelete();
