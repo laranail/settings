@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The database tests no longer trust a migration directory that merely exists. A run stopped between creating the
+  shared temporary directory and copying the migration into it left an empty one, `migrate:fresh` over it created
+  nothing, and 274 tests failed with "no such table" until it was deleted by hand. A directory now counts only when it
+  holds the migration, and it is built privately and renamed into place.
+
 ## [0.2.0] - 2026-12-15
 
 ### Changed -- `laravel/framework` floor raised to 13.46

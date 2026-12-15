@@ -83,25 +83,55 @@ function useDatabase(array $config = [], array $stores = [], array $ownerTables 
     app()->forgetInstance(DriverFactory::class);
     app()->forgetScopedInstances();
 
-    // One directory per distinct set of files, reused: the migrator requires each file, and PHP
-    // keeps every compiled file for the life of the process, so a fresh path per call would leak
-    // a migration's worth of memory per test.
+    Artisan::call('migrate:fresh', ['--path' => migrationDirectory($stores, $ownerTables), '--realpath' => true]);
+    migrated();
+}
+
+/**
+ * Where the migration files for one set of stores and owner tables live: one directory per
+ * distinct set, shared by every test in the run.
+ *
+ * @param list<string> $stores
+ * @param array<string, string> $ownerTables
+ */
+function migrationDirectoryPath(array $stores, array $ownerTables): string
+{
     $migration = (string) file_get_contents(__DIR__ . '/../database/migrations/create_laranail_settings_tables.php');
-    $directory = sys_get_temp_dir() . '/laranail-settings-migrations-' . sha1(serialize([$migration, $stores, $ownerTables]));
 
-    if (is_dir($directory)) {
-        Artisan::call('migrate:fresh', ['--path' => $directory, '--realpath' => true]);
-        migrated();
+    return sys_get_temp_dir() . '/laranail-settings-migrations-' . sha1(serialize([$migration, $stores, $ownerTables]));
+}
 
-        return;
+/**
+ * The directory of migration files for one set of stores and owner tables, built when it is
+ * missing or incomplete. The migrator requires each file, and PHP keeps every compiled file for
+ * the life of the process, so one directory per distinct set is reused rather than a fresh path
+ * per call, which would leak a migration's worth of memory per test.
+ *
+ * A directory counts only when it holds the migration. It used to count when it merely existed:
+ * `mkdir` then `copy` are two steps, so a run stopped between them, or a second process reading
+ * in between, left an empty directory that every later run trusted. `migrate:fresh` over an empty
+ * directory creates nothing, and 274 database tests then failed with "no such table". The files
+ * are written to a private directory and renamed into place, so the shared one is never half built.
+ *
+ * @param list<string> $stores further stores whose values table to create
+ * @param array<string, string> $ownerTables tables to create first (name => bigint|uuid|ulid key)
+ */
+function migrationDirectory(array $stores, array $ownerTables): string
+{
+    $directory = migrationDirectoryPath($stores, $ownerTables);
+    $migrationFile = '2026_01_01_000000_create_laranail_settings_tables.php';
+
+    if (is_file($directory . '/' . $migrationFile)) {
+        return $directory;
     }
 
-    mkdir($directory);
+    $building = $directory . '.building-' . getmypid() . '-' . bin2hex(random_bytes(4));
+    mkdir($building);
 
-    copy(__DIR__ . '/../database/migrations/create_laranail_settings_tables.php', $directory . '/2026_01_01_000000_create_laranail_settings_tables.php');
+    copy(__DIR__ . '/../database/migrations/create_laranail_settings_tables.php', $building . '/' . $migrationFile);
 
     if ($ownerTables !== []) {
-        file_put_contents($directory . '/2025_01_01_000000_create_owner_tables.php', '<?php return new class extends Illuminate\Database\Migrations\Migration {
+        file_put_contents($building . '/2025_01_01_000000_create_owner_tables.php', '<?php return new class extends Illuminate\Database\Migrations\Migration {
             public function up(): void
             {
                 foreach (' . var_export($ownerTables, true) . ' as $name => $type) {
@@ -121,13 +151,21 @@ function useDatabase(array $config = [], array $stores = [], array $ownerTables 
     foreach ($stores as $index => $store) {
         $source = (string) file_get_contents(__DIR__ . '/../database/migrations/create_laranail_settings_tables.php');
         file_put_contents(
-            sprintf('%s/2026_01_01_0001%02d_create_settings_%s_table.php', $directory, $index, $store),
+            sprintf('%s/2026_01_01_0001%02d_create_settings_%s_table.php', $building, $index, $store),
             str_replace('private ?string $only = null;', "private ?string \$only = '{$store}';", $source),
         );
     }
 
-    Artisan::call('migrate:fresh', ['--path' => $directory, '--realpath' => true]);
-    migrated();
+    // A stale empty directory is replaced; when another process finished first, its copy stands.
+    if (! @rename($building, $directory)) {
+        foreach (glob($building . '/*') ?: [] as $file) {
+            unlink($file);
+        }
+
+        rmdir($building);
+    }
+
+    return $directory;
 }
 
 /**
