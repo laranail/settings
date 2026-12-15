@@ -39,7 +39,7 @@
         "laranail/db-tools": "^0.1",
         "laranail/enumerator": "^0.1",
         "laranail/package-tools": "^0.1.14",
-        "laravel/framework": "^13.0"
+        "laravel/framework": "^13.46"
     },
     "require-dev": {
         "larastan/larastan": "^3.0",
