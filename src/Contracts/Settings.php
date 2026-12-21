@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Simtabi\Laranail\Settings\Contracts;
 
 use Closure;
+use JsonException;
 use Illuminate\Http\Request;
 use Simtabi\Laranail\Settings\Data\Actor;
 use Simtabi\Laranail\Settings\Data\Lookup;
@@ -167,6 +168,35 @@ interface Settings
      * @return array<string, mixed>
      */
     public function all(?string $prefix = null): array;
+
+    /**
+     * The same keys {@see many()} reads, under the name Laravel's `Arr::only()` and `Request::only()`
+     * use. An alias: it answers exactly as `many()` does.
+     *
+     * @param array<array-key, mixed> $keys
+     *
+     * @return array<string, mixed>
+     *
+     * @throws InvalidKey when a list entry is not a string
+     * @throws AccessDenied
+     */
+    public function only(array $keys): array;
+
+    /**
+     * {@see all()} under the name Eloquent and collections use. An alias: it answers exactly as
+     * `all($prefix)` does.
+     *
+     * @return array<string, mixed>
+     */
+    public function toArray(?string $prefix = null): array;
+
+    /**
+     * {@see all()} as a JSON object. `$flags` is passed to `json_encode()`, and a value it cannot
+     * encode throws a `JsonException`. An empty result is `{}`, never `[]`.
+     *
+     * @throws JsonException
+     */
+    public function toJson(?string $prefix = null, int $flags = 0): string;
 
     /**
      * The definitions of this handle's store, in key order. Needs `view`.

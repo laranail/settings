@@ -153,6 +153,21 @@ final readonly class SettingsFake implements Settings
         return $this->inner->all($prefix);
     }
 
+    public function only(array $keys): array
+    {
+        return $this->inner->only($keys);
+    }
+
+    public function toArray(?string $prefix = null): array
+    {
+        return $this->inner->toArray($prefix);
+    }
+
+    public function toJson(?string $prefix = null, int $flags = 0): string
+    {
+        return $this->inner->toJson($prefix, $flags);
+    }
+
     public function definitions(): array
     {
         return $this->inner->definitions();

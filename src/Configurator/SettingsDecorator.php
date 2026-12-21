@@ -183,6 +183,24 @@ abstract class SettingsDecorator implements Settings
     }
 
     #[Override]
+    public function only(array $keys): array
+    {
+        return $this->inner->only($keys);
+    }
+
+    #[Override]
+    public function toArray(?string $prefix = null): array
+    {
+        return $this->inner->toArray($prefix);
+    }
+
+    #[Override]
+    public function toJson(?string $prefix = null, int $flags = 0): string
+    {
+        return $this->inner->toJson($prefix, $flags);
+    }
+
+    #[Override]
     public function definitions(): array
     {
         return $this->inner->definitions();
