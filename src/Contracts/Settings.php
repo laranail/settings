@@ -260,6 +260,11 @@ interface Settings
     /**
      * Whether {@see transaction()} is atomic on this handle's store -- that is, whether the
      * store has a database layer that is active.
+     *
+     * A layer is inactive only while an install is in progress (the `laranail.settings.bootstrap`
+     * flag, or installer-headless reporting one) and its tables are not there yet. Outside an
+     * install it counts as active whether or not the tables exist, so this is not a probe for
+     * whether the database has been migrated.
      */
     public function isTransactional(): bool;
 
