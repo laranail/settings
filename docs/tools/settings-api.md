@@ -33,7 +33,7 @@ $settings->store('user_settings')->for($user)->locale('fr')->as($admin)->because
 | Group | Methods |
 |---|---|
 | Scoping (return a handle) | [`store()`](#store), [`for()`](#for), [`locale()`](#locale), [`as()`](#as), [`asSystem()`](#assystem), [`asCurrentActor()`](#ascurrentactor), [`because()`](#because) |
-| Reading | [`get()`](#get), [`lookup()`](#lookup), [`has()`](#has), [`missing()`](#missing), [`many()`](#many), [`all()`](#all), [`string()`, `integer()`, `float()`, `boolean()`, `array()`](#typed-getters), [`explain()`](#explain), [`definitions()`](#definitions) |
+| Reading | [`get()`](#get), [`lookup()`](#lookup), [`has()`](#has), [`missing()`](#missing), [`many()`](#many), [`only()`](#only), [`all()`](#all), [`toArray()`, `toJson()`](#toarray-and-tojson), [`string()`, `integer()`, `float()`, `boolean()`, `array()`](#typed-getters), [`explain()`](#explain), [`definitions()`](#definitions) |
 | Writing | [`set()`](#set), [`setMany()`](#setmany), [`transaction()`](#transaction), [`isTransactional()`](#istransactional), [`remember()`](#remember), [`forget()`](#forget), [`forgetMany()`](#forgetmany), [`lock()`, `unlock()`](#lock-and-unlock), [`flush()`](#flush) |
 | Runtime overrides (in memory, this request or job) | [`override()`](#override), [`forgetOverride()`](#forgetoverride), [`hasOverride()`](#hasoverride), [`clearOverrides()`](#clearoverrides), [`withOverrides()`](#withoverrides) |
 | Cache and loading | [`preload()`](#preload), [`warmCache()`](#warmcache), [`clearCache()`](#clearcache) |
@@ -182,6 +182,14 @@ public function many(array $keys): array
 
 Several values at once, keyed as asked: a list of keys, `key => default` pairs, or both. Each key is read and authorized exactly as `get()` reads it. Throws `InvalidKey` when a list entry is not a string, and whatever `get()` throws.
 
+### `only()`
+
+```php
+public function only(array $keys): array
+```
+
+An alias of [`many()`](#many), named as Laravel's `Arr::only()` and `Request::only()` are. It answers exactly as `many()` does.
+
 ### `all()`
 
 ```php
@@ -192,6 +200,18 @@ $settings->all('mail');                // 'mail' itself and every key below it
 ```
 
 Every value the handle can see in its store and scope, by key, in key order: each key the scope holds in any layer, plus each key a code or config definition of the store names (so defaults appear). A key the actor may not view, or a sensitive key whose value it may not read, is left out rather than masked; a strict store's undefined stray rows are left out too. This is the PHP form of the REST API's `GET …/settings` listing, and both walk the same keys. Parents are consulted for the values of those keys, but keys held **only** by a parent are not listed unless a definition names them.
+
+### `toArray()` and `toJson()`
+
+```php
+public function toArray(?string $prefix = null): array
+public function toJson(?string $prefix = null, int $flags = 0): string
+
+$settings->toArray('mail');            // the same array as all('mail')
+$settings->toJson('mail');             // '{"mail.host":"smtp.example.test"}'
+```
+
+`toArray()` is an alias of [`all()`](#all). `toJson()` is that array as a JSON object: `$flags` goes to `json_encode()`, a value that cannot be encoded throws `JsonException`, and no matching keys give `{}`, never `[]`.
 
 ### Typed getters
 

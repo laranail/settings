@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`only()`, `toArray()` and `toJson()` on the `Settings` contract.** `only($keys)` is an alias of `many()`, named as
+  Laravel's `Arr::only()` is. `toArray($prefix)` is an alias of `all()`. `toJson($prefix, $flags)` is `all()` as a
+  JSON object, so an empty result is `{}`; it throws `JsonException` on a value `json_encode()` refuses. A class that
+  implements `Settings` itself must add the three methods; `SettingsManager`, `SettingsDecorator` and `SettingsFake`
+  already do.
+
 ### Documentation
 
 - **`isTransactional()` is false for an unmigrated database store only during an install.** The 0.2.0 notes, the

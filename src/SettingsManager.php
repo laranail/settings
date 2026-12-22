@@ -284,6 +284,21 @@ final class SettingsManager implements Settings
         return $values;
     }
 
+    public function only(array $keys): array
+    {
+        return $this->many($keys);
+    }
+
+    public function toArray(?string $prefix = null): array
+    {
+        return $this->all($prefix);
+    }
+
+    public function toJson(?string $prefix = null, int $flags = 0): string
+    {
+        return json_encode((object) $this->all($prefix), $flags | JSON_THROW_ON_ERROR);
+    }
+
     public function all(?string $prefix = null): array
     {
         $store = $this->targetStore();
