@@ -305,7 +305,7 @@ Runs `$work` inside one transaction on **this handle's own store connection**, s
 
 A refusal propagates unchanged, after the rollback — so catch the same exceptions you would from `set()`.
 
-> **Atomic only where [`isTransactional()`](#istransactional) is true.** A store whose database layer is absent or not yet migrated has nothing to open a transaction on, so `$work` runs unwrapped and a refusal leaves earlier writes in place, exactly as `setMany()` does alone. The degradation is deliberate and it is silent; ask before relying on it.
+> **Atomic only where [`isTransactional()`](#istransactional) is true.** A store whose database layer is absent, or not yet migrated during an install, has nothing to open a transaction on, so `$work` runs unwrapped and a refusal leaves earlier writes in place, exactly as `setMany()` does alone. The degradation is deliberate and it is silent; ask before relying on it.
 
 ### `isTransactional()`
 
@@ -313,7 +313,7 @@ A refusal propagates unchanged, after the rollback — so catch the same excepti
 public function isTransactional(): bool
 ```
 
-Whether [`transaction()`](#transaction) is atomic on this handle's store — that is, whether the store has a database layer that is **active**. False for a json, php or config store, and false for a database store whose tables do not exist yet (during an install, see [moving from files to the database](../recipes/moving-from-files-to-the-database.md)).
+Whether [`transaction()`](#transaction) is atomic on this handle's store — that is, whether the store has a database layer that is **active**. False for a json, php or config store, and false for a database store whose tables do not exist yet **while an install is in progress** (the `laranail.settings.bootstrap` flag, or installer-headless reporting one; see [moving from files to the database](../recipes/moving-from-files-to-the-database.md)). Outside an install the database layer counts as active whether or not its tables exist, so this is not a check that the database has been migrated.
 
 Check it when a batch must be all-or-nothing; a store configured without a database layer will not tell you otherwise.
 

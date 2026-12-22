@@ -15,6 +15,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   implements `Settings` itself must add the three methods; `SettingsManager`, `SettingsDecorator` and `SettingsFake`
   already do.
 
+### Documentation
+
+- **`isTransactional()` is false for an unmigrated database store only during an install.** The 0.2.0 notes, the
+  contract docblock and `docs/tools/settings-api.md` said it was false whenever the tables did not exist. The code
+  treats the database layer as inactive only while the `laranail.settings.bootstrap` flag or installer-headless reports
+  an install, so on a fresh database outside one it returns true. The wording now says that, and the method is
+  unchanged, so no caller sees a different answer.
+
 ### Fixed
 
 - The database tests no longer trust a migration directory that merely exists. A run stopped between creating the
