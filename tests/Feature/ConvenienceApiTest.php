@@ -40,6 +40,22 @@ it('refuses a list entry that is not a key', function (): void {
     settings()->many([42]);
 })->throws(InvalidKey::class);
 
+it('answers only(), toArray() and toJson() as many() and all() do', function (): void {
+    settings()->set('site.name', 'Acme');
+    settings()->set('site.logo', null);
+    settings()->set('mail.host', 'smtp.example.test');
+
+    expect(settings()->only(['site.name', 'site.tagline' => 'Welcome']))
+        ->toBe(settings()->many(['site.name', 'site.tagline' => 'Welcome']))
+        ->toBe(['site.name' => 'Acme', 'site.tagline' => 'Welcome'])
+        ->and(settings()->toArray())->toBe(settings()->all())
+        ->and(settings()->toArray('site'))->toBe(['site.logo' => null, 'site.name' => 'Acme'])
+        ->and(json_decode(settings()->toJson('site'), true, flags: JSON_THROW_ON_ERROR))->toBe(['site.logo' => null, 'site.name' => 'Acme'])
+        ->and(settings()->toJson('nothing.here'))->toBe('{}');
+
+    settings()->only([42]);
+})->throws(InvalidKey::class);
+
 it('writes and forgets many keys, in order', function (): void {
     settings()->setMany(['site.name' => 'Acme', 'site.tagline' => 'Hi']);
 
