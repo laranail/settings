@@ -9,6 +9,14 @@ Changelog sections `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed` and `Sec
 minor release (`0.1` to `0.2`) may break the API; the section of that release says what breaks and
 what to do, and this page lists the steps.
 
+## From 0.2 to 0.3
+
+The `Settings` contract has three new methods: `only()`, `toArray()` and `toJson()`. If your code only
+calls settings, change your constraint to `^0.3` and you are done.
+
+If a class of yours implements `Settings` itself, add the three methods. A class that extends
+`SettingsDecorator` already has them.
+
 ## If you installed 0.1.0 or 0.1.1 before 2026-11-18
 
 The first `v0.1.0` (2026-11-11) and `v0.1.1` (2026-11-14) were withdrawn, and the history was
