@@ -153,14 +153,6 @@ final readonly class ImportStore
     }
 
     /**
-     * The categories the store lacks, parents before children.
-     *
-     * @param list<ExportedCategory> $incoming
-     * @param list<string> $existing slugs
-     *
-     * @return list<ExportedCategory>
-     */
-    /**
      * Ciphertext is decrypted on the way in. Into an encrypted setting it stays secret; anywhere
      * else it becomes readable, so the actor must be allowed to see it there.
      *
@@ -181,6 +173,14 @@ final readonly class ImportStore
         }
     }
 
+    /**
+     * The categories the store lacks, parents before children.
+     *
+     * @param list<ExportedCategory> $incoming
+     * @param list<string> $existing slugs
+     *
+     * @return list<ExportedCategory>
+     */
     private function categoriesToCreate(array $incoming, array $existing): array
     {
         $known = array_fill_keys($existing, true);

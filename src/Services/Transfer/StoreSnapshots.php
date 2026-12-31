@@ -7,23 +7,23 @@ namespace Simtabi\Laranail\Settings\Services\Transfer;
 use Carbon\CarbonImmutable;
 use Simtabi\Laranail\Settings\Data\Actor;
 use Simtabi\Laranail\Settings\Data\Scope;
-use Simtabi\Laranail\Settings\Data\Subject;
-use Simtabi\Laranail\Settings\Enums\Ability;
-use Simtabi\Laranail\Settings\Services\Access\AccessGuard;
-use Simtabi\Laranail\Settings\Services\Definitions\Definitions;
 use Simtabi\Laranail\Settings\Data\Record;
+use Simtabi\Laranail\Settings\Data\Subject;
 use Simtabi\Laranail\Settings\Stores\Store;
 use Simtabi\Laranail\Settings\Data\Category;
+use Simtabi\Laranail\Settings\Enums\Ability;
 use Simtabi\Laranail\Settings\Enums\ExportMode;
 use Simtabi\Laranail\Settings\Support\ValueEncoder;
 use Simtabi\Laranail\Settings\Models\SettingCategory;
 use Simtabi\Laranail\Settings\Data\Transfer\StoreDiff;
 use Simtabi\Laranail\Settings\Exceptions\DriverFailure;
 use Simtabi\Laranail\Settings\Exceptions\StoreNotWritable;
+use Simtabi\Laranail\Settings\Services\Access\AccessGuard;
 use Simtabi\Laranail\Settings\Data\Transfer\ExportDocument;
 use Simtabi\Laranail\Settings\Data\Transfer\ExportedSetting;
 use Simtabi\Laranail\Settings\Support\LaravelValueEncrypter;
 use Simtabi\Laranail\Settings\Data\Transfer\ExportedCategory;
+use Simtabi\Laranail\Settings\Services\Definitions\Definitions;
 
 /**
  * Exports a store's current-tenant rows to an {@see ExportDocument} and compares a store with one.
@@ -130,9 +130,9 @@ final readonly class StoreSnapshots
             $existing = $current[$identity] ?? null;
 
             $bucket = match (true) {
-                ! $existing instanceof ExportedSetting => 'added',
+                ! $existing instanceof ExportedSetting    => 'added',
                 $setting->redacted || $existing->redacted => 'unknown',
-                default                                => self::same($existing, $setting) ? 'unchanged' : 'changed',
+                default                                   => self::same($existing, $setting) ? 'unchanged' : 'changed',
             };
             $diff[$bucket][] = $identity;
         }
@@ -181,11 +181,6 @@ final readonly class StoreSnapshots
     }
 
     /**
-     * The store's categories, from its database layer.
-     *
-     * @return list<Category>
-     */
-    /**
      * Whether a value stored in the clear belongs to a sensitive setting this actor may not see,
      * as a read and the history treat it. Trusted code (no actor, or the system) sees everything.
      */
@@ -200,6 +195,11 @@ final readonly class StoreSnapshots
         return $subject->sensitive && ! $this->access->allows($actor, Ability::ViewSensitive, $subject);
     }
 
+    /**
+     * The store's categories, from its database layer.
+     *
+     * @return list<Category>
+     */
     private function categories(Store $store): array
     {
         $database = $store->requireDatabase('; categories are kept in the database.');
