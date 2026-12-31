@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   anyone with `view`. It is now left out, and `has_default` is false, as for an encrypted one.
 - REST: `If-Match` was checked before authorization, so an actor without access could learn a
   setting's version from 412 against 403. It now gets 403.
+- The tests workflow now limits its token to `contents: read`.
 
 ## [0.3.0] - 2026-12-30
 
