@@ -27,6 +27,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   REST API's default `auth:sanctum` middleware a token limited to `view` could write whatever its
   user could. A token now needs `laranail-settings:<ability>` (or `laranail-settings:*`, `*`), and
   its actor is of type `token` in the audit trail.
+- **Breaking:** an idempotent retry was answered from the cache without any authorization, so a
+  user whose permission had been removed, or a token with fewer abilities, got the stored response,
+  secrets included. A replay is now refused (`403`) unless the actor still holds every ability the
+  first request was granted, and token abilities are part of the key. Responses cached by an earlier
+  version are not replayed: a retry that spans the upgrade runs again.
 
 ## [0.3.0] - 2026-12-30
 
