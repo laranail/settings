@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Testing\TestResponse;
 use Simtabi\Laranail\Settings\Enums\Ability;
 use Simtabi\Laranail\Package\Tools\Testing\TestCredentials;
 use Simtabi\Laranail\Settings\Services\Definitions\DefinitionRegistry;
@@ -31,7 +32,7 @@ beforeEach(function (): void {
     settings()->set('mail.host', $this->host);
 });
 
-function transferDecryptionTransfer(string $action, array $data = []): Illuminate\Testing\TestResponse
+function transferDecryptionTransfer(string $action, array $data = []): TestResponse
 {
     return test()->postJson('/api/settings/v1/stores/settings/' . $action, $data);
 }
