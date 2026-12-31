@@ -34,6 +34,8 @@ A sensitive value that is not encrypted is left out too, in every mode, when the
 `view_sensitive` for it; a diff or dry run then reports it as `unknown` or `updated`, never
 `unchanged`. Trusted code (no actor, or the system) exports everything.
 
+Comparing with a `plaintext` document needs `view_sensitive`, as exporting one does.
+
 Importing a `ciphertext` entry decrypts it. Into a setting defined as encrypted it stays secret; into
 any other key the import needs `view_sensitive` for that key, or the whole import is refused.
 

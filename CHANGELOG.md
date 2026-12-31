@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Exports, diffs and dry-run imports: an actor without `view_sensitive` got the plain value of a
   sensitive, unencrypted setting in an export, and could confirm a guess of it with a diff. Such
   values are now left out of its exports and reported as `unknown` or `updated`.
+- Comparing with a `plaintext` document now needs `view_sensitive`: it compared decrypted values,
+  so `export` alone was enough to test guesses of a secret.
 
 ## [0.3.0] - 2026-12-30
 
