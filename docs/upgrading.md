@@ -9,6 +9,22 @@ Changelog sections `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed` and `Sec
 minor release (`0.1` to `0.2`) may break the API; the section of that release says what breaks and
 what to do, and this page lists the steps.
 
+## From 0.3 to 0.4
+
+Security fixes, several of them breaking:
+
+- **API tokens need an ability.** With the default `guard` actor resolver, a Sanctum token needs
+  `laranail-settings:<ability>` (or `laranail-settings:*`, or `*`).
+- **Saved JSON layers stay inside `configuration.json_paths`** (default
+  `['local' => 'laranail/settings']`). Add your disk and directory there before upgrading if you use
+  another, or the saved row is skipped and logged.
+- **REST `import` and `diff` refuse a document over `http.max_document_bytes`** (1 MiB). Raise it,
+  or set `0`.
+- **An idempotent retry is authorized again**, and responses cached before the upgrade are not
+  replayed.
+
+The [changelog](../CHANGELOG.md) lists every fix.
+
 ## From 0.2 to 0.3
 
 The `Settings` contract has three new methods: `only()`, `toArray()` and `toJson()`. If your code only
