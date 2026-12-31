@@ -5,7 +5,9 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Database\Schema\Blueprint;
 use Simtabi\Laranail\Settings\Enums\Ability;
+use Illuminate\Database\Migrations\Migration;
 use Simtabi\Laranail\Settings\Tests\TestCase;
 use Simtabi\Laranail\Settings\Contracts\Settings;
 use Simtabi\Laranail\Settings\Audit\InMemoryAuditSink;
@@ -131,11 +133,11 @@ function migrationDirectory(array $stores, array $ownerTables): string
     copy(__DIR__ . '/../database/migrations/create_laranail_settings_tables.php', $building . '/' . $migrationFile);
 
     if ($ownerTables !== []) {
-        file_put_contents($building . '/2025_01_01_000000_create_owner_tables.php', '<?php return new class extends Illuminate\Database\Migrations\Migration {
+        file_put_contents($building . '/2025_01_01_000000_create_owner_tables.php', '<?php return new class extends ' . Migration::class . ' {
             public function up(): void
             {
-                foreach (' . var_export($ownerTables, true) . ' as $name => $type) {
-                    Illuminate\Support\Facades\Schema::create($name, static function (Illuminate\Database\Schema\Blueprint $table) use ($type): void {
+                foreach (' . var_export($ownerTables, true) . (' as $name => $type) {
+                    ' . Schema::class . '::create($name, static function (' . Blueprint::class . ' $table) use ($type): void {
                         match ($type) {
                             "uuid"  => $table->char("id", 36)->primary(),
                             "ulid"  => $table->char("id", 26)->primary(),
@@ -145,7 +147,7 @@ function migrationDirectory(array $stores, array $ownerTables): string
                     });
                 }
             }
-        };');
+        };'));
     }
 
     foreach ($stores as $index => $store) {
