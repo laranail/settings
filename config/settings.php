@@ -226,8 +226,9 @@ return [
     | without one runs as trusted code and is audited as `system`.
     |
     | resolver: how asCurrentActor() finds the actor: `guard` (the first of
-    | `guards` with a user), `sanctum` (also reads token abilities), or a class
-    | implementing ActorResolver.
+    | `guards` with a user), `sanctum` (the same, defaulting to the sanctum
+    | guard), or a class implementing ActorResolver. A Sanctum token is limited to
+    | its abilities with either.
     */
     'authentication' => [
         'resolver' => 'guard',

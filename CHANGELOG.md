@@ -23,6 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - REST: `If-Match` was checked before authorization, so an actor without access could learn a
   setting's version from 412 against 403. It now gets 403.
 - The tests workflow now limits its token to `contents: read`.
+- **Breaking:** the default `guard` actor resolver did not read Sanctum token abilities, so on the
+  REST API's default `auth:sanctum` middleware a token limited to `view` could write whatever its
+  user could. A token now needs `laranail-settings:<ability>` (or `laranail-settings:*`, `*`), and
+  its actor is of type `token` in the audit trail.
 
 ## [0.3.0] - 2026-12-30
 

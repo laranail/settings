@@ -80,7 +80,7 @@ and `php artisan laranail::settings.configurator` shows each key's value and sou
 
 | Key | Default | Purpose |
 |---|---|---|
-| `authentication.resolver` | `guard` (configurator: `resolveActorsUsing()`) | how `asCurrentActor()` finds the actor: `guard`, `sanctum` or a class |
+| `authentication.resolver` | `guard` (configurator: `resolveActorsUsing()`) | how `asCurrentActor()` finds the actor: `guard`, `sanctum` or a class. `guard` and `sanctum` limit a Sanctum token to its abilities |
 | `authentication.guards` | `[]` | guards tried in order; empty means the default guard |
 | `authorization.driver` | `gate` (configurator: `authorizeUsing()`) | `gate`, `permissions`, a class, or a list tried in order |
 | `authorization.undefined` | `deny` | decides an ability nobody defined: `deny` or `allow` |
