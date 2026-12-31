@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   values are now left out of its exports and reported as `unknown` or `updated`.
 - Comparing with a `plaintext` document now needs `view_sensitive`: it compared decrypted values,
   so `export` alone was enough to test guesses of a secret.
+- REST: the definitions listing returned the default of a sensitive, unencrypted definition to
+  anyone with `view`. It is now left out, and `has_default` is false, as for an encrypted one.
 
 ## [0.3.0] - 2026-12-30
 
