@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Importing: an actor with `import` but not `view_sensitive` could export secrets as ciphertext and
   import them into an unencrypted key, which decrypted them. Ciphertext going anywhere but an
   encrypted setting now needs `view_sensitive`.
+- Exports, diffs and dry-run imports: an actor without `view_sensitive` got the plain value of a
+  sensitive, unencrypted setting in an export, and could confirm a guess of it with a diff. Such
+  values are now left out of its exports and reported as `unknown` or `updated`.
 
 ## [0.3.0] - 2026-12-30
 

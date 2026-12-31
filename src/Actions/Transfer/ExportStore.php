@@ -33,7 +33,7 @@ final readonly class ExportStore
             $this->access->authorize($actor, Ability::ViewSensitive, $subject);
         }
 
-        $document = $this->snapshots->export($request->store, $request->mode);
+        $document = $this->snapshots->export($request->store, $request->mode, $actor);
         $this->access->auditor()->record(AuditAction::Export, AuditOutcome::Allowed, $subject, $actor, meta: ['mode' => $request->mode->value, 'settings' => count($document->settings), 'categories' => count($document->categories)]);
 
         return $document;

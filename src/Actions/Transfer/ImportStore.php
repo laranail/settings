@@ -57,7 +57,7 @@ final readonly class ImportStore
 
         $this->access->authorize($actor, Ability::Import, $subject);
 
-        $current = $this->snapshots->export($store, ExportMode::Ciphertext)->settingsByIdentity();
+        $current = $this->snapshots->export($store, ExportMode::Ciphertext, $actor)->settingsByIdentity();
         $existingCategories = array_map(static fn (Category $category): string => $category->slug->value, $this->categories($store));
         $plan = $this->plan($request, $current);
         $categories = $this->categoriesToCreate($request->document->categories, $existingCategories);
@@ -124,7 +124,7 @@ final readonly class ImportStore
             $owner = $setting->scope->owner();
 
             $skip = match (true) {
-                $setting->redacted                                             => 'the export left its value out (encrypted); export it with --with-secrets or --decrypt',
+                $setting->redacted                                             => 'the export left its value out (encrypted or sensitive); export it with --with-secrets or --decrypt, as someone who may view it',
                 ! $setting->hasValue                                           => 'it has no value (a lock without a value)',
                 $owner instanceof OwnerRef && ! $store->accepts($owner->alias) => sprintf('store [%s] does not accept owner alias [%s]', $store->name, $owner->alias),
                 ! $owner instanceof OwnerRef && $store->isDedicated()          => sprintf('store [%s] is dedicated and holds no global values', $store->name),
@@ -139,7 +139,7 @@ final readonly class ImportStore
 
             $existing = $current[$identity] ?? null;
 
-            if ($existing instanceof ExportedSetting && StoreSnapshots::same($existing, $setting)) {
+            if ($existing instanceof ExportedSetting && ! $existing->redacted && StoreSnapshots::same($existing, $setting)) {
                 $plan['unchanged'][] = $identity;
 
                 continue;

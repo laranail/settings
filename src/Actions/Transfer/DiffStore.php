@@ -25,6 +25,6 @@ final readonly class DiffStore
     {
         $this->access->authorize($actor, Ability::Export, new Subject($store->name));
 
-        return $this->snapshots->diff($store, $document);
+        return $this->snapshots->diff($store, $document, $actor);
     }
 }

@@ -41,7 +41,7 @@ final readonly class StreamExport
             $this->access->authorize($actor, Ability::ViewSensitive, $subject);
         }
 
-        $counts = $this->snapshots->exportTo($request->store, $request->mode, $stream);
+        $counts = $this->snapshots->exportTo($request->store, $request->mode, $stream, $actor);
         $this->access->auditor()->record(AuditAction::Export, AuditOutcome::Allowed, $subject, $actor, meta: ['mode' => $request->mode->value, 'settings' => $counts['settings'], 'categories' => $counts['categories']]);
 
         return $counts;
