@@ -41,9 +41,15 @@ final class DecisionLog
         try {
             $result = $callback();
 
-            return [$result, array_values($this->entries)];
+            return [$result, $this->collected()];
         } finally {
             $this->entries = $outer;
         }
+    }
+
+    /** @return list<array{Ability, Subject}> */
+    private function collected(): array
+    {
+        return array_values($this->entries ?? []);
     }
 }

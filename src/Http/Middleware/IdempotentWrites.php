@@ -9,16 +9,16 @@ use JsonException;
 use Illuminate\Http\Request;
 use Simtabi\Laranail\Settings\Data\Key;
 use Simtabi\Laranail\Settings\Data\Actor;
+use Illuminate\Contracts\Cache\Repository;
 use Simtabi\Laranail\Settings\Data\Locale;
 use Simtabi\Laranail\Settings\Data\Subject;
+use Illuminate\Contracts\Cache\LockProvider;
 use Simtabi\Laranail\Settings\Data\OwnerRef;
 use Simtabi\Laranail\Settings\Enums\Ability;
 use Simtabi\Laranail\Settings\Data\StoreName;
-use Simtabi\Laranail\Settings\Exceptions\AccessDenied;
-use Illuminate\Contracts\Cache\Repository;
-use Illuminate\Contracts\Cache\LockProvider;
 use Symfony\Component\HttpFoundation\Response;
 use Illuminate\Http\Response as IlluminateResponse;
+use Simtabi\Laranail\Settings\Exceptions\AccessDenied;
 use Simtabi\Laranail\Settings\Services\Access\AccessGuard;
 use Simtabi\Laranail\Settings\Exceptions\SettingsException;
 use Simtabi\Laranail\Settings\Contracts\TenantDiscriminator;
@@ -107,6 +107,59 @@ final readonly class IdempotentWrites
     }
 
     /**
+     * @param array{Ability, Subject} $grant
+     *
+     * @return array<string, mixed>
+     */
+    private static function encodeGrant(array $grant): array
+    {
+        [$ability, $subject] = $grant;
+
+        return [
+            'ability'  => $ability->value,
+            'store'    => $subject->store->value,
+            'key'      => $subject->key?->value,
+            'owner'    => $subject->owner instanceof OwnerRef ? [$subject->owner->alias, $subject->owner->id] : null,
+            'locale'   => $subject->locale->value,
+            'category' => $subject->category,
+            'flags'    => [$subject->sensitive, $subject->requiresVerification, $subject->requiresApproval],
+        ];
+    }
+
+    /**
+     * Null for anything this class did not write, so that it is never replayed unchecked.
+     *
+     * @return array{Ability, Subject}|null
+     */
+    private static function decodeGrant(mixed $grant): ?array
+    {
+        if (! is_array($grant) || ! is_string($grant['ability'] ?? null) || ! is_string($grant['store'] ?? null) || ! is_string($grant['locale'] ?? null)) {
+            return null;
+        }
+
+        $ability = Ability::tryFrom($grant['ability']);
+        $key = $grant['key'] ?? null;
+        $owner = $grant['owner'] ?? null;
+        $category = $grant['category'] ?? null;
+        $flags = $grant['flags'] ?? null;
+
+        if (! $ability instanceof Ability || ! is_array($flags)) {
+            return null;
+        }
+
+        return [$ability, new Subject(
+            store: new StoreName($grant['store']),
+            key: is_string($key) ? new Key($key) : null,
+            owner: is_array($owner) && is_string($owner[0] ?? null) && is_string($owner[1] ?? null) ? new OwnerRef($owner[0], $owner[1]) : null,
+            locale: new Locale($grant['locale']),
+            category: is_string($category) ? $category : null,
+            sensitive: ($flags[0] ?? false) === true,
+            requiresVerification: ($flags[1] ?? false) === true,
+            requiresApproval: ($flags[2] ?? false) === true,
+        )];
+    }
+
+    /**
      * The stored response for this key, or null; a different body under the same key is 422.
      *
      * @throws AccessDenied when the actor no longer holds an ability the first request was granted
@@ -159,59 +212,6 @@ final readonly class IdempotentWrites
         } catch (SettingsException) {
             // No application key: the write is answered, but a retry runs it again.
         }
-    }
-
-    /**
-     * @param array{Ability, Subject} $grant
-     *
-     * @return array<string, mixed>
-     */
-    private static function encodeGrant(array $grant): array
-    {
-        [$ability, $subject] = $grant;
-
-        return [
-            'ability'  => $ability->value,
-            'store'    => $subject->store->value,
-            'key'      => $subject->key?->value,
-            'owner'    => $subject->owner instanceof OwnerRef ? [$subject->owner->alias, $subject->owner->id] : null,
-            'locale'   => $subject->locale->value,
-            'category' => $subject->category,
-            'flags'    => [$subject->sensitive, $subject->requiresVerification, $subject->requiresApproval],
-        ];
-    }
-
-    /**
-     * Null for anything this class did not write, so that it is never replayed unchecked.
-     *
-     * @return array{Ability, Subject}|null
-     */
-    private static function decodeGrant(mixed $grant): ?array
-    {
-        if (! is_array($grant) || ! is_string($grant['ability'] ?? null) || ! is_string($grant['store'] ?? null) || ! is_string($grant['locale'] ?? null)) {
-            return null;
-        }
-
-        $ability = Ability::tryFrom($grant['ability']);
-        $key = $grant['key'] ?? null;
-        $owner = $grant['owner'] ?? null;
-        $category = $grant['category'] ?? null;
-        $flags = $grant['flags'] ?? null;
-
-        if (! $ability instanceof Ability || ! is_array($flags)) {
-            return null;
-        }
-
-        return [$ability, new Subject(
-            store: new StoreName($grant['store']),
-            key: is_string($key) ? new Key($key) : null,
-            owner: is_array($owner) && is_string($owner[0] ?? null) && is_string($owner[1] ?? null) ? new OwnerRef($owner[0], $owner[1]) : null,
-            locale: new Locale($grant['locale']),
-            category: is_string($category) ? $category : null,
-            sensitive: ($flags[0] ?? false) === true,
-            requiresVerification: ($flags[1] ?? false) === true,
-            requiresApproval: ($flags[2] ?? false) === true,
-        )];
     }
 
     /** @return array{fingerprint: string, status: int, body: string, headers: array<string, string>, granted: list<array{Ability, Subject}>}|null */

@@ -3,9 +3,10 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Gate;
-use Simtabi\Laranail\Settings\Tests\Fixtures\TestUser;
-use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Testing\TestResponse;
 use Simtabi\Laranail\Settings\Enums\Ability;
+use Illuminate\Database\Eloquent\Relations\Relation;
+use Simtabi\Laranail\Settings\Tests\Fixtures\TestUser;
 use Simtabi\Laranail\Package\Tools\Testing\TestCredentials;
 use Simtabi\Laranail\Settings\Services\Definitions\DefinitionRegistry;
 
@@ -24,7 +25,7 @@ beforeEach(function (): void {
     $this->actingAs(user(1));
 });
 
-function replayPut(string $key, mixed $value): Illuminate\Testing\TestResponse
+function replayPut(string $key, mixed $value): TestResponse
 {
     return test()->putJson('/api/settings/v1/stores/settings/settings/' . $key, ['value' => $value], ['Idempotency-Key' => 'retry']);
 }
