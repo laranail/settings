@@ -138,6 +138,7 @@ and `php artisan laranail::settings.configurator` shows each key's value and sou
 | `http.idempotency.cache` / `http.idempotency.ttl` | `null` / `86400` | where and how long a write's response is kept for an `Idempotency-Key` |
 | `http.owners` | unset | owner alias => model class for URLs; unset uses the morph map |
 | `http.page_size` | `50` | items per page in every REST listing without `?limit=`; clamped to 1 to 200 |
+| `http.max_document_bytes` | `1048576` | the largest document `import` and `diff` accept, measured as JSON (`422` above it); `0` for no limit |
 
 Store names, keys, locales and owner aliases are validated, and a misconfiguration (an unknown driver, sink, verifier, resolver, level or ability included) raises `InvalidConfiguration` naming the config path on first use. The `password_confirmation` verifier also reads Laravel's own `auth.password_timeout`.
 

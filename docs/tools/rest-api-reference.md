@@ -299,7 +299,7 @@ Status: `200`, `401`, `403`, `404`.
 
 ### `POST /stores/{store}/import`
 
-`transfer.import`, ability `import` (verified by default). A **dry run** unless `"apply": true`.
+`transfer.import`, ability `import` (verified by default). A **dry run** unless `"apply": true`. A document over `http.max_document_bytes` (1 MiB) is refused with `422`, here and on `diff`.
 
 ```json
 {"document": {"format": "laranail/settings", "version": 1, "store": "settings", "mode": "redacted", "categories": [], "settings": []}, "apply": true}

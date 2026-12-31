@@ -36,6 +36,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and so write files anywhere on it. A saved json layer must now stay inside
   `configuration.json_paths` (default `['local' => 'laranail/settings']`); a saved row outside it is
   skipped and logged. Add your disk and directory there before upgrading if you use another.
+- **Breaking:** REST `import` and `diff` accepted a document of any size. One over
+  `http.max_document_bytes` (default 1 MiB, measured as JSON) is now refused with `422`; raise it,
+  or set `0`, for larger stores. The PHP API and the console are not limited.
 
 ## [0.3.0] - 2026-12-30
 

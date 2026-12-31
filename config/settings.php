@@ -439,6 +439,8 @@ return [
     | idempotency: how long (`ttl`) and where (`cache`) responses to writes
     |              sent with an Idempotency-Key header are kept.
     | page_size:   items per page in listings without `?limit=` (1 to 200).
+    | max_document_bytes: the largest document import and diff accept, as
+    |              JSON; 0 for no limit.
     |
     | An optional `owners` key maps owner aliases a URL may name to model
     | classes; unset, the morph map is used.
@@ -463,6 +465,7 @@ return [
             'cache' => null,
             'ttl'   => 86400,
         ],
-        'page_size' => 50,
+        'page_size'          => 50,
+        'max_document_bytes' => 1_048_576,
     ],
 ];
