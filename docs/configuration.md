@@ -80,7 +80,7 @@ and `php artisan laranail::settings.configurator` shows each key's value and sou
 
 | Key | Default | Purpose |
 |---|---|---|
-| `authentication.resolver` | `guard` (configurator: `resolveActorsUsing()`) | how `asCurrentActor()` finds the actor: `guard`, `sanctum` or a class |
+| `authentication.resolver` | `guard` (configurator: `resolveActorsUsing()`) | how `asCurrentActor()` finds the actor: `guard`, `sanctum` or a class. `guard` and `sanctum` limit a Sanctum token to its abilities |
 | `authentication.guards` | `[]` | guards tried in order; empty means the default guard |
 | `authorization.driver` | `gate` (configurator: `authorizeUsing()`) | `gate`, `permissions`, a class, or a list tried in order |
 | `authorization.undefined` | `deny` | decides an ability nobody defined: `deny` or `allow` |
@@ -122,6 +122,7 @@ and `php artisan laranail::settings.configurator` shows each key's value and sou
 | `approvals.keep_days` | `90` | days `prune-changes` keeps decided requests; null for ever |
 | `configuration.persisted` | `false` (configurator: `persistedConfiguration()`) | read and write the stores and layers saved in the `laranail_settings_stores` table |
 | `configuration.sources` | `['config', 'database', 'runtime']` | merge order of the file, persisted entries and runtime changes; later wins |
+| `configuration.json_paths` | `['local' => 'laranail/settings']` | disk => directory a saved `json` layer must stay inside |
 | `importers` | `spatie`, `toolkit`, `akaunting` | importers `import --from=` can use, name => class |
 | `typed.classes` | `[]` | typed settings classes whose properties are registered as definitions |
 
@@ -137,6 +138,7 @@ and `php artisan laranail::settings.configurator` shows each key's value and sou
 | `http.idempotency.cache` / `http.idempotency.ttl` | `null` / `86400` | where and how long a write's response is kept for an `Idempotency-Key` |
 | `http.owners` | unset | owner alias => model class for URLs; unset uses the morph map |
 | `http.page_size` | `50` | items per page in every REST listing without `?limit=`; clamped to 1 to 200 |
+| `http.max_document_bytes` | `1048576` | the largest document `import` and `diff` accept, measured as JSON (`422` above it); `0` for no limit |
 
 Store names, keys, locales and owner aliases are validated, and a misconfiguration (an unknown driver, sink, verifier, resolver, level or ability included) raises `InvalidConfiguration` naming the config path on first use. The `password_confirmation` verifier also reads Laravel's own `auth.password_timeout`.
 

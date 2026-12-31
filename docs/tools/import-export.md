@@ -30,6 +30,15 @@ A value is the stored JSON exactly as it is, so nothing is lost whatever its typ
 | `ciphertext` | the stored ciphertext: importable only under the same `APP_KEY`, or one in `APP_PREVIOUS_KEYS` | `ExportMode::Ciphertext` / `--with-secrets` |
 | `plaintext` | decrypted; needs `view_sensitive` too | `ExportMode::Plaintext` / `--decrypt`, which asks you to type the store name (or `--confirm=<store>`) |
 
+A sensitive value that is not encrypted is left out too, in every mode, when the actor lacks
+`view_sensitive` for it; a diff or dry run then reports it as `unknown` or `updated`, never
+`unchanged`. Trusted code (no actor, or the system) exports everything.
+
+Comparing with a `plaintext` document needs `view_sensitive`, as exporting one does.
+
+Importing a `ciphertext` entry decrypts it. Into a setting defined as encrypted it stays secret; into
+any other key the import needs `view_sensitive` for that key, or the whole import is refused.
+
 Nothing is ever logged, and the audit entry records the mode and the counts only.
 
 ## Exporting, comparing, importing

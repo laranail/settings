@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+
+### Security
+
+- Importing: an actor with `import` but not `view_sensitive` could export secrets as ciphertext and
+  import them into an unencrypted key, which decrypted them. Ciphertext going anywhere but an
+  encrypted setting now needs `view_sensitive`.
+- Exports, diffs and dry-run imports: an actor without `view_sensitive` got the plain value of a
+  sensitive, unencrypted setting in an export, and could confirm a guess of it with a diff. Such
+  values are now left out of its exports and reported as `unknown` or `updated`.
+- Comparing with a `plaintext` document now needs `view_sensitive`: it compared decrypted values,
+  so `export` alone was enough to test guesses of a secret.
+- REST: the definitions listing returned the default of a sensitive, unencrypted definition to
+  anyone with `view`. It is now left out, and `has_default` is false, as for an encrypted one.
+- REST: `If-Match` was checked before authorization, so an actor without access could learn a
+  setting's version from 412 against 403. It now gets 403.
+- The tests workflow now limits its token to `contents: read`.
+- **Breaking:** the default `guard` actor resolver did not read Sanctum token abilities, so on the
+  REST API's default `auth:sanctum` middleware a token limited to `view` could write whatever its
+  user could. A token now needs `laranail-settings:<ability>` (or `laranail-settings:*`, `*`), and
+  its actor is of type `token` in the audit trail.
+- **Breaking:** an idempotent retry was answered from the cache without any authorization, so a
+  user whose permission had been removed, or a token with fewer abilities, got the stored response,
+  secrets included. A replay is now refused (`403`) unless the actor still holds every ability the
+  first request was granted, and token abilities are part of the key. Responses cached by an earlier
+  version are not replayed: a retry that spans the upgrade runs again.
+- **Breaking:** `manage_stores` could save a `json` layer on any private disk at any relative path,
+  and so write files anywhere on it. A saved json layer must now stay inside
+  `configuration.json_paths` (default `['local' => 'laranail/settings']`); a saved row outside it is
+  skipped and logged. Add your disk and directory there before upgrading if you use another.
+- **Breaking:** REST `import` and `diff` accepted a document of any size. One over
+  `http.max_document_bytes` (default 1 MiB, measured as JSON) is now refused with `422`; raise it,
+  or set `0`, for larger stores. The PHP API and the console are not limited.
+
 ## [0.3.0] - 2026-12-30
 
 If a class of yours implements the `Settings` contract, read [Upgrading](docs/upgrading.md#from-02-to-03).

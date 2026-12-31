@@ -10,6 +10,10 @@ on:
     # Post-merge drift check on the default branch (weekly, never a branch push).
     - cron: '41 6 * * 1'
 
+# Both jobs only read the repository.
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true

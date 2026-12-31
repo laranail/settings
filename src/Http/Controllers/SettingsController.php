@@ -7,6 +7,7 @@ namespace Simtabi\Laranail\Settings\Http\Controllers;
 use Illuminate\Http\Response;
 use Illuminate\Http\JsonResponse;
 use Simtabi\Laranail\Settings\Data\Actor;
+use Simtabi\Laranail\Settings\Enums\Ability;
 use Simtabi\Laranail\Settings\Data\SettingWrite;
 use Simtabi\Laranail\Settings\Actions\SetSetting;
 use Simtabi\Laranail\Settings\Data\ChangeRequest;
@@ -19,6 +20,7 @@ use Simtabi\Laranail\Settings\Http\Support\Addresses;
 use Simtabi\Laranail\Settings\Actions\Reads\ReadSetting;
 use Simtabi\Laranail\Settings\Http\Requests\PageRequest;
 use Simtabi\Laranail\Settings\Actions\Reads\ReadSettings;
+use Simtabi\Laranail\Settings\Services\Access\AccessGuard;
 use Simtabi\Laranail\Settings\Actions\Reads\ExplainSetting;
 use Simtabi\Laranail\Settings\Http\Requests\SettingRequest;
 use Simtabi\Laranail\Settings\Http\Resources\SettingResource;
@@ -55,23 +57,23 @@ final readonly class SettingsController
         return ExplanationResource::make($explain->handle($addresses->of($request->toData()), $actors->of($request)));
     }
 
-    public function update(WriteSettingRequest $request, SetSetting $set, ReadSetting $read, Addresses $addresses, SettingTargets $targets, ApiActor $actors): JsonResponse
+    public function update(WriteSettingRequest $request, SetSetting $set, ReadSetting $read, Addresses $addresses, SettingTargets $targets, ApiActor $actors, AccessGuard $access): JsonResponse
     {
         $input = $request->toData();
         $actor = $actors->of($request, $input->reason);
         $address = $addresses->of($input->address);
-        $expected = $this->expectedVersion($targets, $address, $input->ifMatch);
+        $expected = $this->expectedVersion($access, $actor, Ability::Update, $targets, $address, $input->ifMatch);
         $change = $set->handle(new SettingWrite($targets->target($address, $input->reason), $input->value, $expected), $actor);
 
         return $change instanceof ChangeRequest ? $this->accepted($change) : $this->render($read, $address, $actor);
     }
 
-    public function destroy(WriteSettingRequest $request, ForgetSetting $forget, Addresses $addresses, SettingTargets $targets, ApiActor $actors): JsonResponse|Response
+    public function destroy(WriteSettingRequest $request, ForgetSetting $forget, Addresses $addresses, SettingTargets $targets, ApiActor $actors, AccessGuard $access): JsonResponse|Response
     {
         $input = $request->toData();
         $actor = $actors->of($request, $input->reason);
         $address = $addresses->of($input->address);
-        $expected = $this->expectedVersion($targets, $address, $input->ifMatch);
+        $expected = $this->expectedVersion($access, $actor, Ability::Forget, $targets, $address, $input->ifMatch);
         $change = $forget->handle($targets->target($address, $input->reason), $actor, $expected);
 
         return $change instanceof ChangeRequest ? $this->accepted($change) : new Response(status: 204);
@@ -101,11 +103,17 @@ final readonly class SettingsController
      * Check `If-Match` against the current ETag: a mismatch is 412, a match makes the write
      * conditional on that version. `*` matches any version.
      *
+     * Skipped for an actor the write will refuse: a 412 or not would tell it the version.
+     *
      * @throws ConcurrentModification
      */
-    private function expectedVersion(SettingTargets $targets, SettingAddress $address, ?string $ifMatch): ?int
+    private function expectedVersion(AccessGuard $access, Actor $actor, Ability $ability, SettingTargets $targets, SettingAddress $address, ?string $ifMatch): ?int
     {
         if ($ifMatch === null || $ifMatch === '*') {
+            return null;
+        }
+
+        if ($access->decide($actor, $ability, $targets->target($address)->subject())->isDenied()) {
             return null;
         }
 

@@ -14,7 +14,7 @@ Paths are under `/{http.prefix}/v1`, by default `/api/settings/v1`; set `http.pr
 | Locales | `?locale=fr` on settings routes; the write routes also take it. |
 | Bodies | JSON. Every write may send `"reason"` (recorded in the audit trail and history). |
 | ETags | setting responses carry `ETag`. Send it back as `If-Match` on `PUT` or `DELETE`: a mismatch is `412`, and the write or delete applies only at that version, so a change made after the check is also `412`; `*` matches any version. |
-| Idempotency | every non-`GET` route accepts `Idempotency-Key`; a retry with the same key, tenant, actor, host, method and path within `http.idempotency.ttl` (24 hours) is answered from cache with `Idempotent-Replayed: true`. The same key with a different body answers `422` (`http-422`) and applies nothing; the same key while its first request still runs answers `409` (`http-409`). |
+| Idempotency | every non-`GET` route accepts `Idempotency-Key`; a retry with the same key, tenant, actor, host, method and path within `http.idempotency.ttl` (24 hours) is answered from cache with `Idempotent-Replayed: true`, or `403` if the actor has since lost an ability the request needed. The same key with a different body answers `422` (`http-422`) and applies nothing; the same key while its first request still runs answers `409` (`http-409`). |
 | Pagination | lists answer `{"data": [...], "meta": {"next_cursor": "…" or null}}`; pass `?cursor=<next_cursor>` and `?limit=` (1 to 200, default `http.page_size`). Cursors are opaque; one the listing did not hand out answers `422` (`validation`). |
 | Visibility | values the actor may not view are left out of lists; a single setting answers `"redacted": true` without `value`. |
 | Approvals | a write to a setting that needs approval answers `202` with the change request instead of the setting. |
@@ -37,7 +37,7 @@ Status: `200`, `401`, `429`.
 
 ### `GET /stores/{store}/definitions`
 
-`definitions.index`, ability `view`. The store's definitions (code, configuration and the definitions table), in key order: what a form is rendered from. Never a value; an encrypted definition's default is left out.
+`definitions.index`, ability `view`. The store's definitions (code, configuration and the definitions table), in key order: what a form is rendered from. Never a value; a sensitive definition's default is left out (encrypted implies sensitive).
 
 ```json
 {"data": [{"store": "settings", "key": "mail.from.address", "group": "mail", "category": "mail", "type": "email",
@@ -299,7 +299,7 @@ Status: `200`, `401`, `403`, `404`.
 
 ### `POST /stores/{store}/import`
 
-`transfer.import`, ability `import` (verified by default). A **dry run** unless `"apply": true`.
+`transfer.import`, ability `import` (verified by default). A **dry run** unless `"apply": true`. A document over `http.max_document_bytes` (1 MiB) is refused with `422`, here and on `diff`.
 
 ```json
 {"document": {"format": "laranail/settings", "version": 1, "store": "settings", "mode": "redacted", "categories": [], "settings": []}, "apply": true}

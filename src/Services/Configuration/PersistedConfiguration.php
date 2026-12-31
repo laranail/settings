@@ -48,6 +48,8 @@ final class PersistedConfiguration
      * @param array<array-key, mixed> $configStores `laranail.settings.stores`
      * @param array<array-key, mixed> $configLayers `laranail.settings.layers`
      * @param array<array-key, mixed> $tables `laranail.settings.tables`
+     * @param array<array-key, mixed> $jsonPaths `configuration.json_paths`: the directory a persisted
+     *                                           json layer may use on each disk
      */
     public function __construct(
         private readonly ConnectionResolverInterface $db,
@@ -63,6 +65,8 @@ final class PersistedConfiguration
         private readonly string $default = 'settings',
         #[Config('laranail.settings.tables', [])]
         private readonly array $tables = [],
+        #[Config('laranail.settings.configuration.json_paths', ['local' => 'laranail/settings'])]
+        private readonly array $jsonPaths = ['local' => 'laranail/settings'],
     ) {}
 
     public function isEnabled(): bool
@@ -233,6 +237,10 @@ final class PersistedConfiguration
             throw new InvalidConfiguration(sprintf('Persisted layer [%s]: the [%s] driver reads files or configuration on the server, so it can only be defined in the configuration file.', $name, is_string($config['driver']) ? $config['driver'] : ''));
         }
 
+        if ($kind === 'layer' && ($config['driver'] ?? null) === DriverType::Json->value) {
+            $this->checkJsonPath($name, $config['disk'] ?? null, $config['path'] ?? null);
+        }
+
         // Persisted layers only add to the file's: redefining one would move a store the file
         // configures onto another connection, table or driver, which is promote's job.
         if ($kind === 'layer' && array_key_exists($name, $this->configLayers)) {
@@ -246,6 +254,23 @@ final class PersistedConfiguration
         }
 
         new StoreRegistry($this->drivers, $this->default, array_replace($this->configStores, $stores), array_replace($this->configLayers, $layers))->validate();
+    }
+
+    /**
+     * The json driver writes files, so a row may only name a directory the configuration file allows.
+     *
+     * @throws InvalidConfiguration
+     */
+    private function checkJsonPath(string $name, mixed $disk, mixed $path): void
+    {
+        $directory = is_string($disk) ? ($this->jsonPaths[$disk] ?? null) : null;
+        $directory = is_string($directory) ? trim($directory, '/') : '';
+
+        if ($directory !== '' && is_string($path) && str_starts_with($path, $directory . '/') && ! str_contains($path, '..') && ! str_contains($path, '\\')) {
+            return;
+        }
+
+        throw new InvalidConfiguration(sprintf('Persisted layer [%s]: its disk and path must be inside a directory that laranail.settings.configuration.json_paths allows.', $name));
     }
 
     private function skip(string $problem): void

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Simtabi\Laranail\Settings\Services\Access;
 
+use Closure;
 use Psr\Log\NullLogger;
 use Illuminate\Http\Request;
 use Psr\Log\LoggerInterface;
@@ -49,6 +50,7 @@ final readonly class AccessGuard
         private bool $requireActor = false,
         private ?RuntimeConfiguration $runtime = null,
         private ?Dispatcher $events = null,
+        private DecisionLog $decisions = new DecisionLog,
     ) {}
 
     /** A guard that denies every actor and audits nowhere, for code that must refuse everything without configuration. */
@@ -77,6 +79,7 @@ final readonly class AccessGuard
             $this->requireActor,
             $this->runtime,
             $this->events,
+            $this->decisions,
         );
     }
 
@@ -110,10 +113,28 @@ final readonly class AccessGuard
         $decision = ($this->runtime?->authorizer() ?? $this->authorizer)->authorize($actor, $ability, $subject);
 
         if ($decision->isAbstention()) {
-            return $this->undefinedAllows ? Decision::allow() : Decision::deny($decision->reason ?? 'ability not defined');
+            $decision = $this->undefinedAllows ? Decision::allow() : Decision::deny($decision->reason ?? 'ability not defined');
+        }
+
+        if (! $decision->isDenied()) {
+            $this->decisions->add($ability, $subject);
         }
 
         return $decision;
+    }
+
+    /**
+     * Run the callback and return its result with every ability and subject not denied during it.
+     *
+     * @template T
+     *
+     * @param Closure(): T $callback
+     *
+     * @return array{T, list<array{Ability, Subject}>}
+     */
+    public function recording(Closure $callback): array
+    {
+        return $this->decisions->record($callback);
     }
 
     /** Whether the actor may do this, without throwing or auditing. */

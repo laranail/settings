@@ -7,11 +7,18 @@ namespace Simtabi\Laranail\Settings\Http\Middleware;
 use Closure;
 use JsonException;
 use Illuminate\Http\Request;
+use Simtabi\Laranail\Settings\Data\Key;
 use Simtabi\Laranail\Settings\Data\Actor;
 use Illuminate\Contracts\Cache\Repository;
+use Simtabi\Laranail\Settings\Data\Locale;
+use Simtabi\Laranail\Settings\Data\Subject;
 use Illuminate\Contracts\Cache\LockProvider;
+use Simtabi\Laranail\Settings\Data\OwnerRef;
+use Simtabi\Laranail\Settings\Enums\Ability;
+use Simtabi\Laranail\Settings\Data\StoreName;
 use Symfony\Component\HttpFoundation\Response;
 use Illuminate\Http\Response as IlluminateResponse;
+use Simtabi\Laranail\Settings\Exceptions\AccessDenied;
 use Simtabi\Laranail\Settings\Services\Access\AccessGuard;
 use Simtabi\Laranail\Settings\Exceptions\SettingsException;
 use Simtabi\Laranail\Settings\Contracts\TenantDiscriminator;
@@ -21,7 +28,8 @@ use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 
 /**
  * Replays the stored response to a REST write retried with the same `Idempotency-Key`, tenant,
- * actor, host, method and path. A retry with a different body is refused with 422, and one sent while
+ * actor, token abilities, host, method and path. A replay is given only while the actor still holds
+ * every ability the first request was granted. A retry with a different body is refused with 422, and one sent while
  * the first is still running with 409. Server errors are not stored, so they can be retried, and
  * nothing is stored for a request with no actor.
  *
@@ -48,12 +56,18 @@ final readonly class IdempotentWrites
             return $next($request);
         }
 
+        $abilities = $actor->abilities;
+
+        if ($abilities !== null) {
+            sort($abilities);
+        }
+
         $cacheKey = $this->prefix . ':idempotency:' . hash('sha256', implode('|', [
             // The tenant too: `user:1` in two tenants on one host is two people.
-            $this->tenant?->current() ?? '', $actor->type->value, $actor->alias ?? '', $actor->id ?? '', $request->getHost(), $request->method(), $request->path(), $key,
+            $this->tenant?->current() ?? '', $actor->type->value, $actor->alias ?? '', $actor->id ?? '', json_encode($abilities), $request->getHost(), $request->method(), $request->path(), $key,
         ]));
         $fingerprint = hash('sha256', $request->getQueryString() . '|' . $request->getContent());
-        $replay = $this->replay($cacheKey, $fingerprint);
+        $replay = $this->replay($actor, $cacheKey, $fingerprint);
 
         if ($replay instanceof Response) {
             return $replay;
@@ -69,17 +83,21 @@ final readonly class IdempotentWrites
 
         try {
             // The first request may have finished between the read above and taking the lock.
-            $replay = $this->replay($cacheKey, $fingerprint);
+            $replay = $this->replay($actor, $cacheKey, $fingerprint);
 
             if ($replay instanceof Response) {
                 return $replay;
             }
 
-            /** @var Response $response */
-            $response = $next($request);
+            [$response, $granted] = $this->access->recording(static function () use ($next, $request): Response {
+                /** @var Response $response */
+                $response = $next($request);
+
+                return $response;
+            });
 
             if ($response->getStatusCode() < 500) {
-                $this->store($cacheKey, $fingerprint, $response);
+                $this->store($cacheKey, $fingerprint, $response, $granted);
             }
 
             return $response;
@@ -88,8 +106,65 @@ final readonly class IdempotentWrites
         }
     }
 
-    /** The stored response for this key, or null; a different body under the same key is 422. */
-    private function replay(string $cacheKey, string $fingerprint): ?Response
+    /**
+     * @param array{Ability, Subject} $grant
+     *
+     * @return array<string, mixed>
+     */
+    private static function encodeGrant(array $grant): array
+    {
+        [$ability, $subject] = $grant;
+
+        return [
+            'ability'  => $ability->value,
+            'store'    => $subject->store->value,
+            'key'      => $subject->key?->value,
+            'owner'    => $subject->owner instanceof OwnerRef ? [$subject->owner->alias, $subject->owner->id] : null,
+            'locale'   => $subject->locale->value,
+            'category' => $subject->category,
+            'flags'    => [$subject->sensitive, $subject->requiresVerification, $subject->requiresApproval],
+        ];
+    }
+
+    /**
+     * Null for anything this class did not write, so that it is never replayed unchecked.
+     *
+     * @return array{Ability, Subject}|null
+     */
+    private static function decodeGrant(mixed $grant): ?array
+    {
+        if (! is_array($grant) || ! is_string($grant['ability'] ?? null) || ! is_string($grant['store'] ?? null) || ! is_string($grant['locale'] ?? null)) {
+            return null;
+        }
+
+        $ability = Ability::tryFrom($grant['ability']);
+        $key = $grant['key'] ?? null;
+        $owner = $grant['owner'] ?? null;
+        $category = $grant['category'] ?? null;
+        $flags = $grant['flags'] ?? null;
+
+        if (! $ability instanceof Ability || ! is_array($flags)) {
+            return null;
+        }
+
+        return [$ability, new Subject(
+            store: new StoreName($grant['store']),
+            key: is_string($key) ? new Key($key) : null,
+            owner: is_array($owner) && is_string($owner[0] ?? null) && is_string($owner[1] ?? null) ? new OwnerRef($owner[0], $owner[1]) : null,
+            locale: new Locale($grant['locale']),
+            category: is_string($category) ? $category : null,
+            sensitive: ($flags[0] ?? false) === true,
+            requiresVerification: ($flags[1] ?? false) === true,
+            requiresApproval: ($flags[2] ?? false) === true,
+        )];
+    }
+
+    /**
+     * The stored response for this key, or null; a different body under the same key is 422.
+     *
+     * @throws AccessDenied when the actor no longer holds an ability the first request was granted
+     */
+    private function replay(Actor $actor, string $cacheKey, string $fingerprint): ?Response
     {
         $stored = $this->read($this->cache->get($cacheKey));
 
@@ -101,10 +176,18 @@ final readonly class IdempotentWrites
             throw new UnprocessableEntityHttpException('This Idempotency-Key was already used with a different request; send a new key.');
         }
 
+        foreach ($stored['granted'] as [$ability, $subject]) {
+            if ($this->access->decide($actor, $ability, $subject)->isDenied()) {
+                // Refuses, logs and audits as the first request would have.
+                $this->access->authorize($actor, $ability, $subject);
+            }
+        }
+
         return new IlluminateResponse($stored['body'], $stored['status'], $stored['headers'] + ['Idempotent-Replayed' => 'true']);
     }
 
-    private function store(string $cacheKey, string $fingerprint, Response $response): void
+    /** @param list<array{Ability, Subject}> $granted */
+    private function store(string $cacheKey, string $fingerprint, Response $response, array $granted): void
     {
         // A streamed body (an export) cannot be kept, and a read needs no replay.
         $body = $response->getContent();
@@ -121,6 +204,7 @@ final readonly class IdempotentWrites
                 'Content-Type' => $response->headers->get('Content-Type'),
                 'ETag'         => $response->headers->get('ETag'),
             ], static fn (?string $value): bool => $value !== null),
+            'granted' => array_map(self::encodeGrant(...), $granted),
         ], JSON_THROW_ON_ERROR);
 
         try {
@@ -130,7 +214,7 @@ final readonly class IdempotentWrites
         }
     }
 
-    /** @return array{fingerprint: string, status: int, body: string, headers: array<string, string>}|null */
+    /** @return array{fingerprint: string, status: int, body: string, headers: array<string, string>, granted: list<array{Ability, Subject}>}|null */
     private function read(mixed $stored): ?array
     {
         if (! is_string($stored)) {
@@ -149,7 +233,23 @@ final readonly class IdempotentWrites
 
         $headers = is_array($entry['headers'] ?? null) ? array_filter($entry['headers'], is_string(...)) : [];
 
+        if (! is_array($entry['granted'] ?? null)) {
+            return null;
+        }
+
+        $granted = [];
+
+        foreach ($entry['granted'] as $grant) {
+            $decoded = self::decodeGrant($grant);
+
+            if ($decoded === null) {
+                return null;
+            }
+
+            $granted[] = $decoded;
+        }
+
         /** @var array<string, string> $headers */
-        return ['fingerprint' => $entry['fingerprint'], 'status' => $entry['status'], 'body' => $entry['body'], 'headers' => $headers];
+        return ['fingerprint' => $entry['fingerprint'], 'status' => $entry['status'], 'body' => $entry['body'], 'headers' => $headers, 'granted' => $granted];
     }
 }

@@ -8,6 +8,7 @@ use Simtabi\Laranail\Settings\Data\Actor;
 use Simtabi\Laranail\Settings\Data\Subject;
 use Simtabi\Laranail\Settings\Stores\Store;
 use Simtabi\Laranail\Settings\Enums\Ability;
+use Simtabi\Laranail\Settings\Enums\ExportMode;
 use Simtabi\Laranail\Settings\Data\Transfer\StoreDiff;
 use Simtabi\Laranail\Settings\Services\Access\AccessGuard;
 use Simtabi\Laranail\Settings\Data\Transfer\ExportDocument;
@@ -23,8 +24,16 @@ final readonly class DiffStore
 
     public function handle(Store $store, ExportDocument $document, ?Actor $actor = null): StoreDiff
     {
-        $this->access->authorize($actor, Ability::Export, new Subject($store->name));
+        $subject = new Subject($store->name);
 
-        return $this->snapshots->diff($store, $document);
+        $this->access->authorize($actor, Ability::Export, $subject);
+
+        // A plaintext document is compared with the decrypted values, so each answer confirms or
+        // refutes a secret: the same ability a plaintext export needs.
+        if ($document->mode === ExportMode::Plaintext) {
+            $this->access->authorize($actor, Ability::ViewSensitive, $subject);
+        }
+
+        return $this->snapshots->diff($store, $document, $actor);
     }
 }

@@ -226,8 +226,9 @@ return [
     | without one runs as trusted code and is audited as `system`.
     |
     | resolver: how asCurrentActor() finds the actor: `guard` (the first of
-    | `guards` with a user), `sanctum` (also reads token abilities), or a class
-    | implementing ActorResolver.
+    | `guards` with a user), `sanctum` (the same, defaulting to the sanctum
+    | guard), or a class implementing ActorResolver. A Sanctum token is limited to
+    | its abilities with either.
     */
     'authentication' => [
         'resolver' => 'guard',
@@ -388,10 +389,13 @@ return [
     | persisted: read and write the stores and layers saved through the API
     |            (the settings_stores table).
     | sources:   merge order, later wins: `config`, `database`, `runtime`.
+    | json_paths: disk => directory. A saved json layer must use one of these
+    |             disks, with its path inside that directory.
     */
     'configuration' => [
-        'persisted' => false,
-        'sources'   => ['config', 'database', 'runtime'],
+        'persisted'  => false,
+        'sources'    => ['config', 'database', 'runtime'],
+        'json_paths' => ['local' => 'laranail/settings'],
     ],
 
     /*
@@ -435,6 +439,8 @@ return [
     | idempotency: how long (`ttl`) and where (`cache`) responses to writes
     |              sent with an Idempotency-Key header are kept.
     | page_size:   items per page in listings without `?limit=` (1 to 200).
+    | max_document_bytes: the largest document import and diff accept, as
+    |              JSON; 0 for no limit.
     |
     | An optional `owners` key maps owner aliases a URL may name to model
     | classes; unset, the morph map is used.
@@ -459,6 +465,7 @@ return [
             'cache' => null,
             'ttl'   => 86400,
         ],
-        'page_size' => 50,
+        'page_size'          => 50,
+        'max_document_bytes' => 1_048_576,
     ],
 ];

@@ -38,8 +38,8 @@ Build one with `Actor::user($user)` or `Actor::system($reason)`, or let a resolv
 
 | Resolver | Behaviour |
 |---|---|
-| `guard` (default) | the first guard in `authentication.guards` with a user; empty means the default guard |
-| `sanctum` | as `guard` (default guard `sanctum`), and copies the current token's abilities into the actor; needs `laravel/sanctum` |
+| `guard` (default) | the first guard in `authentication.guards` with a user; empty means the default guard. A request authenticated by a Sanctum token carries the token's abilities |
+| `sanctum` | as `guard`, with `sanctum` as the default guard; needs `laravel/sanctum` |
 | a class name | any class implementing `Contracts\ActorResolver` |
 
 When nobody is authenticated, `asCurrentActor()` raises `ActorRequired` rather than running as trusted code.

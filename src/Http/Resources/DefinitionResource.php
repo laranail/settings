@@ -11,7 +11,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Http\Resources\Attributes\PreserveKeys;
 
 /**
- * A definition as the API lists it. An encrypted definition's default is left out.
+ * A definition as the API lists it. A sensitive definition's default is left out (encrypted implies sensitive).
  *
  * @property Definition $resource
  */
@@ -32,7 +32,7 @@ final class DefinitionResource extends JsonResource
             'group'                 => $definition->group(),
             'category'              => $definition->category,
             'type'                  => $definition->type,
-            'has_default'           => $definition->hasDefault && ! $definition->encrypted,
+            'has_default'           => $definition->hasDefault && ! $definition->isSensitive(),
             'rules'                 => $definition->rules,
             'encrypted'             => $definition->encrypted,
             'sensitive'             => $definition->isSensitive(),
@@ -48,7 +48,7 @@ final class DefinitionResource extends JsonResource
             'requires_approval'     => $definition->requiresApproval,
         ];
 
-        if ($definition->hasDefault && ! $definition->encrypted) {
+        if ($definition->hasDefault && ! $definition->isSensitive()) {
             $fields['default'] = $definition->default;
         }
 

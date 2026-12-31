@@ -12,6 +12,7 @@ use Simtabi\Laranail\Settings\Data\ActorContext;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Simtabi\Laranail\Settings\Contracts\ActorResolver;
 use Simtabi\Laranail\Settings\Exceptions\InvalidConfiguration;
+use Simtabi\Laranail\Settings\Authentication\Concerns\ReadsTokenAbilities;
 
 /**
  * Resolves through Sanctum and copies the token's abilities onto the actor. A token's
@@ -20,6 +21,8 @@ use Simtabi\Laranail\Settings\Exceptions\InvalidConfiguration;
  */
 final readonly class SanctumActorResolver implements ActorResolver
 {
+    use ReadsTokenAbilities;
+
     /**
      * @param list<string> $guards
      * @param Closure(): ?Request $request the current request, or null outside HTTP
@@ -53,17 +56,5 @@ final readonly class SanctumActorResolver implements ActorResolver
         }
 
         return null;
-    }
-
-    /** @return list<string>|null the token's abilities, or null for a session without a token */
-    private function abilitiesOf(Authenticatable $user): ?array
-    {
-        $token = method_exists($user, 'currentAccessToken') ? $user->currentAccessToken() : null;
-
-        if (! is_object($token) || ! isset($token->abilities) || ! is_array($token->abilities)) {
-            return null;
-        }
-
-        return array_values(array_filter($token->abilities, is_string(...)));
     }
 }
