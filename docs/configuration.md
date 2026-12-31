@@ -122,6 +122,7 @@ and `php artisan laranail::settings.configurator` shows each key's value and sou
 | `approvals.keep_days` | `90` | days `prune-changes` keeps decided requests; null for ever |
 | `configuration.persisted` | `false` (configurator: `persistedConfiguration()`) | read and write the stores and layers saved in the `laranail_settings_stores` table |
 | `configuration.sources` | `['config', 'database', 'runtime']` | merge order of the file, persisted entries and runtime changes; later wins |
+| `configuration.json_paths` | `['local' => 'laranail/settings']` | disk => directory a saved `json` layer must stay inside |
 | `importers` | `spatie`, `toolkit`, `akaunting` | importers `import --from=` can use, name => class |
 | `typed.classes` | `[]` | typed settings classes whose properties are registered as definitions |
 

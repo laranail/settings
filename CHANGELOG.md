@@ -32,6 +32,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   secrets included. A replay is now refused (`403`) unless the actor still holds every ability the
   first request was granted, and token abilities are part of the key. Responses cached by an earlier
   version are not replayed: a retry that spans the upgrade runs again.
+- **Breaking:** `manage_stores` could save a `json` layer on any private disk at any relative path,
+  and so write files anywhere on it. A saved json layer must now stay inside
+  `configuration.json_paths` (default `['local' => 'laranail/settings']`); a saved row outside it is
+  skipped and logged. Add your disk and directory there before upgrading if you use another.
 
 ## [0.3.0] - 2026-12-30
 

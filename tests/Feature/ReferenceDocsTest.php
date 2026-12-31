@@ -42,7 +42,7 @@ function classesIn(string $directory): array
 function documentedConfigKeys(array $config, string $prefix = ''): array
 {
     $keys = [];
-    $leaves = ['seed.categories', 'authorization.permissions', 'readiness.flush_on', 'importers', 'alerts.rules', 'definitions.sources', 'definitions.allowed_rules'];
+    $leaves = ['seed.categories', 'authorization.permissions', 'readiness.flush_on', 'importers', 'alerts.rules', 'definitions.sources', 'definitions.allowed_rules', 'configuration.json_paths'];
 
     foreach ($config as $key => $value) {
         $path = $prefix === '' ? (string) $key : $prefix . '.' . $key;

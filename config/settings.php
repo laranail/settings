@@ -389,10 +389,13 @@ return [
     | persisted: read and write the stores and layers saved through the API
     |            (the settings_stores table).
     | sources:   merge order, later wins: `config`, `database`, `runtime`.
+    | json_paths: disk => directory. A saved json layer must use one of these
+    |             disks, with its path inside that directory.
     */
     'configuration' => [
-        'persisted' => false,
-        'sources'   => ['config', 'database', 'runtime'],
+        'persisted'  => false,
+        'sources'    => ['config', 'database', 'runtime'],
+        'json_paths' => ['local' => 'laranail/settings'],
     ],
 
     /*
