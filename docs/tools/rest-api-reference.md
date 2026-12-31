@@ -37,7 +37,7 @@ Status: `200`, `401`, `429`.
 
 ### `GET /stores/{store}/definitions`
 
-`definitions.index`, ability `view`. The store's definitions (code, configuration and the definitions table), in key order: what a form is rendered from. Never a value; an encrypted definition's default is left out.
+`definitions.index`, ability `view`. The store's definitions (code, configuration and the definitions table), in key order: what a form is rendered from. Never a value; a sensitive definition's default is left out (encrypted implies sensitive).
 
 ```json
 {"data": [{"store": "settings", "key": "mail.from.address", "group": "mail", "category": "mail", "type": "email",
