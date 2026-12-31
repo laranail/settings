@@ -66,6 +66,8 @@ final readonly class ImportStore
             return new ImportReport(false, $plan['created'], $plan['updated'], $plan['unchanged'], $plan['skipped'], array_map(static fn (ExportedCategory $category): string => $category->slug->value, $categories));
         }
 
+        $this->authorizeDecryption($store, $plan['write'], $request->reason, $actor);
+
         return $store->transaction(function () use ($request, $store, $subject, $actor, $plan, $categories): ImportReport {
             foreach ($categories as $category) {
                 $this->createCategory->handle($store, $category->toNewCategory($request->trusted), $actor);
@@ -158,6 +160,27 @@ final readonly class ImportStore
      *
      * @return list<ExportedCategory>
      */
+    /**
+     * Ciphertext is decrypted on the way in. Into an encrypted setting it stays secret; anywhere
+     * else it becomes readable, so the actor must be allowed to see it there.
+     *
+     * @param list<ExportedSetting> $settings
+     */
+    private function authorizeDecryption(Store $store, array $settings, ?string $reason, ?Actor $actor): void
+    {
+        foreach ($settings as $setting) {
+            if ($setting->ciphertext === null) {
+                continue;
+            }
+
+            $target = $this->target($store, $setting, $reason);
+
+            if ($target->definition?->encrypted !== true) {
+                $this->access->authorize($actor, Ability::ViewSensitive, $target->subject());
+            }
+        }
+    }
+
     private function categoriesToCreate(array $incoming, array $existing): array
     {
         $known = array_fill_keys($existing, true);

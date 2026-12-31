@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+
+### Security
+
+- Importing: an actor with `import` but not `view_sensitive` could export secrets as ciphertext and
+  import them into an unencrypted key, which decrypted them. Ciphertext going anywhere but an
+  encrypted setting now needs `view_sensitive`.
+
 ## [0.3.0] - 2026-12-30
 
 If a class of yours implements the `Settings` contract, read [Upgrading](docs/upgrading.md#from-02-to-03).
